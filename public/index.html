@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LSSD MDT Audit Tracker</title><!-- versi: tanpa-password-v3 -->
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--tx:#1b1d2e;--mu:#6b7090;--bd:#e3e5f2;--pr:#4f46e5;--ok:#16a34a;--bad:#dc2626;--hd:#3b3f9e;--hv:#f0f1fb}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1020;--card:#181a30;--tx:#e8e9f7;--mu:#9a9dc0;--bd:#2a2d4d;--pr:#818cf8;--ok:#4ade80;--bad:#f87171;--hd:#2a2d6e;--hv:#20233f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1020;--card:#181a30;--tx:#e8e9f7;--mu:#9a9dc0;--bd:#2a2d4d;--pr:#818cf8;--ok:#4ade80;--bad:#f87171;--hd:#2a2d6e;--hv:#20233f;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 Inter,system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px}
+h1{margin:0;font-size:20px}h1 small{display:block;color:var(--mu);font-weight:400;font-size:12px}
+.wrap{padding:0 20px 40px;max-width:1500px;margin:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:26px}.stat span{color:var(--mu);font-size:12px}
+.row{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:14px}@media(max-width:800px){.row{grid-template-columns:1fr}}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px}.bar i{display:block;height:10px;border-radius:5px;background:var(--pr)}.bar .t{flex:1;background:var(--hv);border-radius:5px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 11px}
+input[type=checkbox]{width:17px;height:17px;padding:0;accent-color:var(--pr)}
+button{cursor:pointer}button.p{background:var(--pr);color:#fff;border-color:var(--pr)}button.g{padding:6px 9px}
+.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:1100px}
+th{background:var(--hd);color:#fff;font-size:11px;padding:10px 8px;white-space:nowrap}
+td{padding:7px 8px;border-top:1px solid var(--bd);text-align:center}td.l{text-align:left}tr:hover td{background:var(--hv)}
+.pill{padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;color:#fff}.Approved{background:var(--ok)}.Incomplete{background:var(--bad)}.Pending{background:#d97706}
+.ty{background:#5b3fd6;color:#fff;padding:2px 9px;border-radius:99px;font-size:11px}.ty.MDT{background:#3b82f6}
+.note{font-style:italic;color:var(--mu);text-align:left;max-width:300px}
+dialog{border:1px solid var(--bd);border-radius:16px;background:var(--card);color:var(--tx);padding:20px;width:min(560px,94vw)}dialog::backdrop{background:#0008}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mu)}.f .w{grid-column:1/-1}
+.ck{display:flex;flex-wrap:wrap;gap:10px;grid-column:1/-1}.ck label{flex-direction:row;align-items:center;color:var(--tx);gap:6px}
+.empty{padding:30px;color:var(--mu)}#st{font-size:12px;color:var(--mu)}
+#ld{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9}#ld div{text-align:center}
+.dw{max-height:320px;overflow:auto;margin-top:8px;border:1px solid var(--bd);border-radius:10px}.dw table{min-width:0;font-size:13px}.dw th{cursor:pointer;position:sticky;top:0}.dw tr.cl{cursor:pointer}
+.mini{display:inline-block;width:70px;height:7px;background:var(--hv);border-radius:4px;vertical-align:middle}.mini i{display:block;height:100%;background:var(--ok);border-radius:4px}#dsum{color:var(--mu);font-size:12px;margin-left:8px}
+</style></head><body>
+<header><h1>🚔 LSSD MDT Audit Tracker<small id="st">Memuat…</small></h1>
+<div class="tools" style="margin:0"><button id="rf" title="Muat ulang">🔄</button><button id="th" title="Tema">🌓</button><button id="im">⬆ Import CSV</button><input type="file" id="fi" accept=".csv" hidden><button id="ex">⬇ CSV</button><button class="p" id="add">+ Tambah MDT</button></div></header>
+<div class="wrap">
+<div class="stats" id="stats"></div>
+<div class="row"><div class="card"><b>Kelengkapan per kolom</b><div id="cols"></div></div><div class="card"><b>Beban per Checker</b><div id="chk"></div></div></div>
+<div class="card" style="margin-bottom:14px"><b>👮 Rekap per Deputy</b><span id="dsum"></span>
+<div class="dw"><table><thead><tr><th data-s="name">Deputy</th><th data-s="tot">Total MDT</th><th data-s="ap">✅ Selesai (Approved)</th><th data-s="inc">❌ Belum (Incomplete)</th><th data-s="pe">⏳ Pending</th><th data-s="rate">% Selesai</th></tr></thead><tbody id="dtb"></tbody></table></div></div>
+<div class="tools">
+<input id="q" placeholder="🔍 Cari nama deputy" style="flex:1;min-width:200px">
+<select id="fs"><option value="">Semua status</option><option>Approved</option><option>Incomplete</option><option>Pending</option></select>
+<select id="fc"><option value="">Semua checker</option></select>
+<select id="ft"><option value="">IC + MDT</option><option>IC</option><option>MDT</option></select></div>
+<div class="tw"><table><thead><tr><th>Tanggal</th><th>ID MDT</th><th>IC/MDT</th><th>Deputy</th><th>Unit Responding</th><th>Charge List</th><th>Narrative</th><th>Processed Suspect</th><th>Criminals</th><th>Evidence/Photo</th><th>Status</th><th>Checker</th><th>Notes</th><th></th></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="em" hidden>Tidak ada data.</div></div>
+<div style="text-align:center;padding:12px" id="mr" hidden><button id="mb">Tampilkan lebih banyak</button></div>
+</div>
+<dialog id="dg"><div class="f">
+<h3 class="w" style="margin:0" id="dt">Tambah MDT</h3>
+<label>Tanggal<input type="date" id="d"></label><label>ID MDT<input id="i" inputmode="numeric"></label>
+<label>Tipe<select id="t"><option>IC</option><option>MDT</option></select></label><label>Checker / Approver<input id="c" list="cl"></label>
+<label class="w">Nama Deputy<input id="n"></label>
+<div class="ck" id="cks"></div>
+<label>Status<select id="s"><option>Approved</option><option>Incomplete</option><option>Pending</option></select></label><label>&nbsp;<button type="button" id="au">⚡ Auto-status</button></label>
+<label class="w">Notes<textarea id="no" rows="3"></textarea></label>
+<div class="w" style="display:flex;gap:8px;justify-content:flex-end"><button id="cn">Batal</button><button class="p" id="sv">Simpan</button></div>
+</div></dialog><datalist id="cl"></datalist>
+<script>
+const K=[['e','Unit Responding'],['f','Charge List'],['g','Narrative'],['h','Processed Suspect'],['cr','Criminals'],['j','Evidence/Photo']];
+const $=id=>document.getElementById(id),PAGE=100;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let rows=[],agg=[],lim=PAGE,editRow=null,sig='',pending=0,chain=Promise.resolve(),ds=['tot',-1],tok='';
+$('cks').innerHTML=K.map(([k,l])=>`<label><input type="checkbox" id="k_${k}">${l}</label>`).join('');
+$('th').onclick=()=>{const r=document.documentElement,d=matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=(r.dataset.theme||(d?'dark':'light'))==='dark'?'light':'dark'};
+const auto=o=>K.every(([k])=>o[k])?'Approved':'Incomplete';
+const fd=d=>/^\d{4}-\d\d-\d\d$/.test(d)?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short'}):d;
+async function api(b){
+  const body=!b?{action:'list'}:b.action==='delete'?{action:'delete',id:b.row}:b.action==='import'?b:{action:'save',data:{...b.data,id:b.action==='update'?b.row:null}};
+  const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,pw:tok})});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error('Backend tidak berjalan (deploy harus lewat GitHub/CLI, bukan drag-drop). Respon: '+t.replace(/<[^>]*>/g,' ').slice(0,120))}
+  if(j.error)throw new Error(j.error);return j}
+function enqueue(f){pending++;$('st').textContent='Menyimpan…';chain=chain.then(f).catch(async e=>{alert(e.message);await load(true)}).finally(()=>{if(!--pending)$('st').textContent='● Tersimpan · '+rows.length+' record'})}
+async function load(force){
+  try{const j=await api(),s=JSON.stringify(j.rows);if(s===sig&&!force)return;sig=s;rows=j.rows;
+    $('st').textContent='● Terhubung · '+rows.length+' record · '+new Date().toLocaleTimeString('id-ID');refresh()}
+  catch(e){$('st').textContent='Gagal: '+e.message}}
+$('rf').onclick=()=>load(true);
+// --- data turunan (dihitung sekali per perubahan data) ---
+function refresh(){
+ const cs=[...new Set(rows.map(r=>r.c).filter(Boolean))].sort(),v=$('fc').value;$('fc').innerHTML='<option value="">Semua checker</option>'+cs.map(x=>`<option>${esc(x)}</option>`).join('');$('fc').value=v;$('cl').innerHTML=cs.map(x=>`<option value="${esc(x)}">`).join('');
+ const n=rows.length,ap=rows.filter(r=>r.s==='Approved').length,inc=rows.filter(r=>r.s==='Incomplete').length;
+ $('stats').innerHTML=[['Total MDT',n],['Approved',ap],['Incomplete',inc],['Pending/Lainnya',n-ap-inc],['Approval rate',n?Math.round(ap/n*100)+'%':'–']].map(([a,b])=>`<div class="card stat"><b>${b}</b><span>${a}</span></div>`).join('');
+ $('cols').innerHTML=K.map(([k,l])=>{const p=n?Math.round(rows.filter(r=>r[k]).length/n*100):0;return`<div class="bar"><span style="width:130px">${l}</span><div class="t"><i style="width:${p}%"></i></div><span>${p}%</span></div>`}).join('');
+ const cc={},dm={};rows.forEach(r=>{const c=r.c||'—';cc[c]=cc[c]||[0,0];cc[c][0]++;if(r.s==='Approved')cc[c][1]++;
+  const key=(r.n||'').trim().toLowerCase().replace(/\s+/g,' ');if(!key)return;const a=dm[key]||(dm[key]={key,name:key.replace(/(^|\s)\S/g,m=>m.toUpperCase()),tot:0,ap:0,inc:0,pe:0});a.tot++;if(r.s==='Approved')a.ap++;else if(r.s==='Incomplete')a.inc++;else a.pe++});
+ const mx=Math.max(1,...Object.values(cc).map(v=>v[0]));
+ $('chk').innerHTML=Object.entries(cc).sort((a,b)=>b[1][0]-a[1][0]).map(([c,v])=>`<div class="bar"><span style="width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c)}</span><div class="t"><i style="width:${v[0]/mx*100}%"></i></div><span>${v[1]}/${v[0]}</span></div>`).join('');
+ agg=Object.values(dm);agg.forEach(a=>a.rate=a.ap/a.tot);drawRecap();drawRows()}
+const qv=()=>$('q').value.trim().toLowerCase().replace(/\s+/g,' ');
+function drawRecap(){const q=qv();let L=agg.filter(a=>!q||a.key.includes(q));const[f,d]=ds;
+ L.sort((a,b)=>f==='name'?-d*a.name.localeCompare(b.name):d*((a[f]-b[f])||(b.tot-a.tot)));
+ const T=L.reduce((s,a)=>(s[0]+=a.tot,s[1]+=a.ap,s[2]+=a.inc+a.pe,s),[0,0,0]);
+ $('dsum').textContent=`${q?'Hasil “'+$('q').value.trim()+'”':'Semua'}: ${L.length} deputy · ${T[0]} MDT · ✅ ${T[1]} selesai · ❌ ${T[2]} belum`;
+ $('dtb').innerHTML=L.slice(0,300).map(a=>{const p=Math.round(a.rate*100);return`<tr class="cl" data-n="${esc(a.name)}"><td class="l"><b>${esc(a.name)}</b></td><td>${a.tot}</td><td style="color:var(--ok)"><b>${a.ap}</b></td><td style="color:var(--bad)"><b>${a.inc}</b></td><td>${a.pe}</td><td><span class="mini"><i style="width:${p}%"></i></span> ${p}%</td></tr>`}).join('')||'<tr><td colspan="6" class="empty">Deputy tidak ditemukan</td></tr>'}
+function filt(){const q=qv();return rows.filter(r=>(!$('fs').value||r.s===$('fs').value)&&(!$('fc').value||r.c===$('fc').value)&&(!$('ft').value||r.t===$('ft').value)&&(!q||(r.n||'').toLowerCase().includes(q)))}
+function drawRows(){const f=filt(),v=f.slice(0,lim);
+ $('tb').innerHTML=v.map(r=>`<tr data-row="${r.row}"><td>${esc(fd(r.d))}</td><td>${esc(r.i)}</td><td><span class="ty ${r.t==='MDT'?'MDT':''}">${esc(r.t)}</span></td><td class="l"><b>${esc(r.n)}</b></td>${K.map(([k])=>`<td><input type="checkbox" data-k="${k}" ${r[k]?'checked':''}></td>`).join('')}<td><span class="pill ${esc(r.s)}">${esc(r.s)}</span></td><td>${esc(r.c)}</td><td class="note">${esc(r.no)}</td><td style="white-space:nowrap"><button class="g" data-a="e">✏️</button> <button class="g" data-a="x">🗑</button></td></tr>`).join('');
+ $('em').hidden=f.length>0;$('mr').hidden=f.length<=lim;$('mb').textContent=`Tampilkan lebih banyak (${f.length-lim} lagi)`}
+$('mb').onclick=()=>{lim+=PAGE;drawRows()};
+// --- interaksi: update lokal langsung (tanpa menunggu server) ---
+$('tb').onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;const r=rows.find(x=>x.row==tr.dataset.row);if(!r)return;
+ if(e.target.dataset.k){const o={...r,[e.target.dataset.k]:e.target.checked};o.s=auto(o);Object.assign(r,o);sig='';refresh();enqueue(()=>api({action:'update',row:r.row,data:o}))}
+ else if(e.target.dataset.a==='e')openD(r);
+ else if(e.target.dataset.a==='x'){if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Yakin?';setTimeout(()=>{e.target.dataset.sure='';e.target.textContent='🗑'},2500)}else{rows=rows.filter(x=>x!==r);sig='';refresh();enqueue(()=>api({action:'delete',row:r.row}))}}};
+$('dtb').onclick=e=>{const tr=e.target.closest('tr[data-n]');if(!tr)return;$('q').value=tr.dataset.n;lim=PAGE;drawRecap();drawRows();$('tb').scrollIntoView({behavior:'smooth'})};
+document.querySelector('.dw thead').onclick=e=>{const f=e.target.dataset.s;if(!f)return;ds=[f,ds[0]===f?-ds[1]:(f==='name'?1:-1)];drawRecap()};
+let tm;$('q').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{lim=PAGE;drawRecap();drawRows()},150)};
+['fs','fc','ft'].forEach(i=>$(i).oninput=()=>{lim=PAGE;drawRows()});
+function openD(r){editRow=r||null;$('dt').textContent=r?'Edit MDT':'Tambah MDT';$('d').value=/^\d{4}-/.test(r?.d||'')?r.d:(r?'':new Date().toISOString().slice(0,10));$('i').value=r?.i||'';$('t').value=r?.t||'IC';$('c').value=r?.c||'';$('n').value=r?.n||'';$('s').value=r?.s||'Pending';$('no').value=r?.no||'';K.forEach(([k])=>$('k_'+k).checked=!!r?.[k]);$('dg').showModal()}
+$('add').onclick=()=>openD(null);$('cn').onclick=()=>$('dg').close();
+$('au').onclick=()=>{const o={};K.forEach(([k])=>o[k]=$('k_'+k).checked);$('s').value=auto(o)};
+$('sv').onclick=()=>{if(!$('n').value.trim()||!$('i').value.trim()){alert('Nama deputy dan ID MDT wajib diisi');return}
+ const o={d:$('d').value||(editRow?.d||''),i:$('i').value.trim(),t:$('t').value,c:$('c').value.trim(),n:$('n').value.trim(),s:$('s').value,no:$('no').value.trim()};K.forEach(([k])=>o[k]=$('k_'+k).checked);$('dg').close();
+ if(editRow){const r=editRow;Object.assign(r,o);sig='';refresh();enqueue(()=>api({action:'update',row:r.row,data:o}))}
+ else enqueue(async()=>{await api({action:'add',data:o});await load(true)})};
+function parseCSV(t){const R=[];let r=[],c='',q=false;for(let k=0;k<t.length;k++){const ch=t[k];if(q){if(ch=='"'){if(t[k+1]=='"'){c+='"';k++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==','){r.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[k+1]=='\n')k++;r.push(c);R.push(r);r=[];c=''}else c+=ch}if(c||r.length){r.push(c);R.push(r)}return R}
+$('im').onclick=()=>$('fi').click();
+$('fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;const R=parseCSV(await f.text());const B=v=>/^true$/i.test((v||'').trim());
+ const L=R.filter(x=>/^\d{3,}$/.test((x[1]||'').trim())&&(x[3]||'').trim()).map(x=>({d:(x[0]||'').trim(),i:x[1].trim(),t:(x[2]||'').trim().toUpperCase().startsWith('MDT')?'MDT':'IC',n:x[3].trim(),e:B(x[4]),f:B(x[5]),g:B(x[6]),h:B(x[7]),cr:B(x[8]),j:B(x[9]),s:(x[10]||'').trim()||'Pending',c:(x[11]||'').trim(),no:(x[12]||'').trim()}));
+ e.target.value='';if(!L.length){alert('Tidak ada baris valid. Gunakan CSV hasil download tab ACTIVE_NEW FORMAT.');return}
+ if(!confirm('Impor '+L.length+' baris ke database?'))return;
+ enqueue(async()=>{for(let k=0;k<L.length;k+=200)await api({action:'import',rows:L.slice(k,k+200)});await load(true)})};
+$('ex').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const h=['Tanggal','ID MDT','Tipe','Deputy',...K.map(x=>x[1]),'Status','Checker','Notes'];
+ const csv=[h.map(q).join(',')].concat(filt().map(r=>[r.d,r.i,r.t,r.n,...K.map(([k])=>r[k]?'TRUE':'FALSE'),r.s,r.c,r.no].map(q).join(','))).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='mdt-audit.csv';a.click()};
+load();setInterval(()=>{if(!document.hidden&&!pending&&!$('dg').open&&true)load()},30000);
+</script></body></html>
