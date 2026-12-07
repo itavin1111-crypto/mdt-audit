@@ -45,8 +45,9 @@ dialog{border:1px solid var(--bd);border-radius:16px;background:var(--card);colo
 <input id="q" placeholder="🔍 Cari nama deputy" style="flex:1;min-width:200px">
 <select id="fs"><option value="">Semua status</option><option>Approved</option><option>Incomplete</option><option>Pending</option></select>
 <select id="fc"><option value="">Semua checker</option></select>
-<select id="ft"><option value="">IC + MDT</option><option>IC</option><option>MDT</option></select></div>
-<div class="tw"><table><thead><tr><th>Tanggal</th><th>ID MDT</th><th>IC/MDT</th><th>Deputy</th><th>Unit Responding</th><th>Charge List</th><th>Narrative</th><th>Processed Suspect</th><th>Criminals</th><th>Evidence/Photo</th><th>Status</th><th>Checker</th><th>Notes</th><th></th></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="em" hidden>Tidak ada data.</div></div>
+<select id="ft"><option value="">IC + MDT</option><option>IC</option><option>MDT</option></select>
+<select id="so" title="Urutkan berdasarkan tanggal"><option value="desc">📅 Terbaru → Terlama</option><option value="asc">📅 Terlama → Terbaru</option></select></div>
+<div class="tw"><table><thead><tr><th id="sd" style="cursor:pointer" title="Klik untuk membalik urutan">Tanggal <span id="sa">▼</span></th><th>ID MDT</th><th>IC/MDT</th><th>Deputy</th><th>Unit Responding</th><th>Charge List</th><th>Narrative</th><th>Processed Suspect</th><th>Criminals</th><th>Evidence/Photo</th><th>Status</th><th>Checker</th><th>Notes</th><th></th></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="em" hidden>Tidak ada data.</div></div>
 <div style="text-align:center;padding:12px" id="mr" hidden><button id="mb">Tampilkan lebih banyak</button></div>
 </div>
 <dialog id="dg"><div class="f">
@@ -96,8 +97,16 @@ function drawRecap(){const q=qv();let L=agg.filter(a=>!q||a.key.includes(q));con
  const T=L.reduce((s,a)=>(s[0]+=a.tot,s[1]+=a.ap,s[2]+=a.inc+a.pe,s),[0,0,0]);
  $('dsum').textContent=`${q?'Hasil “'+$('q').value.trim()+'”':'Semua'}: ${L.length} deputy · ${T[0]} MDT · ✅ ${T[1]} selesai · ❌ ${T[2]} belum`;
  $('dtb').innerHTML=L.slice(0,300).map(a=>{const p=Math.round(a.rate*100);return`<tr class="cl" data-n="${esc(a.name)}"><td class="l"><b>${esc(a.name)}</b></td><td>${a.tot}</td><td style="color:var(--ok)"><b>${a.ap}</b></td><td style="color:var(--bad)"><b>${a.inc}</b></td><td>${a.pe}</td><td><span class="mini"><i style="width:${p}%"></i></span> ${p}%</td></tr>`}).join('')||'<tr><td colspan="6" class="empty">Deputy tidak ditemukan</td></tr>'}
-function filt(){const q=qv();return rows.filter(r=>(!$('fs').value||r.s===$('fs').value)&&(!$('fc').value||r.c===$('fc').value)&&(!$('ft').value||r.t===$('ft').value)&&(!q||(r.n||'').toLowerCase().includes(q)))}
-function drawRows(){const f=filt(),v=f.slice(0,lim);
+// --- urutan tanggal: terbaru→terlama (desc) atau terlama→terbaru (asc) ---
+function dk(d){d=String(d||'').trim();let m;
+ if(m=d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return Date.UTC(+m[1],m[2]-1,+m[3]);
+ if(m=d.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/)){let a=+m[1],b=+m[2],y=+m[3];if(y<100)y+=2000;if(b>12&&a<=12)[a,b]=[b,a];return Date.UTC(y,b-1,a)}
+ const t=Date.parse(d);return isNaN(t)?null:t}
+function srt(L){const s=$('so').value==='asc'?1:-1;
+ return L.map(r=>[dk(r.d),r]).sort(([a,x],[b,y])=>a==null&&b==null?s*(x.row-y.row):a==null?1:b==null?-1:s*((a-b)||(x.row-y.row))).map(p=>p[1])}
+$('so').value=localStorage.getItem('mdtSort')==='asc'?'asc':'desc';
+function filt(){const q=qv();return srt(rows.filter(r=>(!$('fs').value||r.s===$('fs').value)&&(!$('fc').value||r.c===$('fc').value)&&(!$('ft').value||r.t===$('ft').value)&&(!q||(r.n||'').toLowerCase().includes(q))))}
+function drawRows(){const f=filt(),v=f.slice(0,lim);$('sa').textContent=$('so').value==='asc'?'▲':'▼';
  $('tb').innerHTML=v.map(r=>`<tr data-row="${r.row}"><td>${esc(fd(r.d))}</td><td>${esc(r.i)}</td><td><span class="ty ${r.t==='MDT'?'MDT':''}">${esc(r.t)}</span></td><td class="l"><b>${esc(r.n)}</b></td>${K.map(([k])=>`<td><input type="checkbox" data-k="${k}" ${r[k]?'checked':''}></td>`).join('')}<td><span class="pill ${esc(r.s)}">${esc(r.s)}</span></td><td>${esc(r.c)}</td><td class="note">${esc(r.no)}</td><td style="white-space:nowrap"><button class="g" data-a="e">✏️</button> <button class="g" data-a="x">🗑</button></td></tr>`).join('');
  $('em').hidden=f.length>0;$('mr').hidden=f.length<=lim;$('mb').textContent=`Tampilkan lebih banyak (${f.length-lim} lagi)`}
 $('mb').onclick=()=>{lim+=PAGE;drawRows()};
@@ -109,7 +118,8 @@ $('tb').onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;const r=rows.f
 $('dtb').onclick=e=>{const tr=e.target.closest('tr[data-n]');if(!tr)return;$('q').value=tr.dataset.n;lim=PAGE;drawRecap();drawRows();$('tb').scrollIntoView({behavior:'smooth'})};
 document.querySelector('.dw thead').onclick=e=>{const f=e.target.dataset.s;if(!f)return;ds=[f,ds[0]===f?-ds[1]:(f==='name'?1:-1)];drawRecap()};
 let tm;$('q').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{lim=PAGE;drawRecap();drawRows()},150)};
-['fs','fc','ft'].forEach(i=>$(i).oninput=()=>{lim=PAGE;drawRows()});
+['fs','fc','ft','so'].forEach(i=>$(i).oninput=()=>{lim=PAGE;localStorage.setItem('mdtSort',$('so').value);drawRows()});
+$('sd').onclick=()=>{$('so').value=$('so').value==='asc'?'desc':'asc';$('so').oninput()};
 function openD(r){editRow=r||null;$('dt').textContent=r?'Edit MDT':'Tambah MDT';$('d').value=/^\d{4}-/.test(r?.d||'')?r.d:(r?'':new Date().toISOString().slice(0,10));$('i').value=r?.i||'';$('t').value=r?.t||'IC';$('c').value=r?.c||'';$('n').value=r?.n||'';$('s').value=r?.s||'Pending';$('no').value=r?.no||'';K.forEach(([k])=>$('k_'+k).checked=!!r?.[k]);$('dg').showModal()}
 $('add').onclick=()=>openD(null);$('cn').onclick=()=>$('dg').close();
 $('au').onclick=()=>{const o={};K.forEach(([k])=>o[k]=$('k_'+k).checked);$('s').value=auto(o)};
