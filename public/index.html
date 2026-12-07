@@ -9,7 +9,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 Inter,system-ui,Segoe UI,Roboto,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px}
 h1{margin:0;font-size:20px}h1 small{display:block;color:var(--mu);font-weight:400;font-size:12px}
-.wrap{padding:0 20px 40px;max-width:1500px;margin:auto}
+.wrap{padding:0 20px 140px;max-width:1500px;margin:auto}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
 .stat b{display:block;font-size:26px}.stat span{color:var(--mu);font-size:12px}
@@ -32,10 +32,22 @@ dialog{border:1px solid var(--bd);border-radius:16px;background:var(--card);colo
 .empty{padding:30px;color:var(--mu)}#st{font-size:12px;color:var(--mu)}
 #ld{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9}#ld div{text-align:center}
 .dw{max-height:320px;overflow:auto;margin-top:8px;border:1px solid var(--bd);border-radius:10px}.dw table{min-width:0;font-size:13px}.dw th{cursor:pointer;position:sticky;top:0}.dw tr.cl{cursor:pointer}
+.fab{position:fixed;right:22px;bottom:22px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;z-index:8}
+.fab button{border-radius:99px;padding:11px 17px;font-weight:600;box-shadow:0 8px 24px #0003;display:flex;align-items:center;gap:8px;transition:transform .12s}
+.fab button:hover{transform:translateY(-2px)}.fab button.p{padding:15px 22px;font-size:15px}
+.fab kbd,.hint kbd{font:11px ui-monospace,monospace;opacity:.8;border:1px solid currentColor;border-radius:5px;padding:0 5px}
+@media(max-width:600px){.fab{right:12px;bottom:12px}.fab kbd{display:none}}
+dialog.big{width:min(1280px,97vw)}.hint{color:var(--mu);font-size:12px}
+.ap{align-items:center;font-size:12px;color:var(--mu);margin:0}.ap input,.ap select{padding:6px 8px}
+.bw{overflow:auto;max-height:56vh;border:1px solid var(--bd);border-radius:10px}.bw table{min-width:1220px;table-layout:fixed;font-size:13px}
+.bw th{position:sticky;top:0;z-index:1;white-space:normal;line-height:1.2}.bw th[data-ck]{cursor:pointer}.bw td{padding:4px}.bw td.nr{color:var(--mu);font-size:11px}
+.bw input:not([type=checkbox]),.bw select{width:100%;padding:6px 7px;border-radius:7px}
+input.dup{border-color:#d97706;background:#d9770622}input.err{border-color:var(--bad);background:#dc262622}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;z-index:20;box-shadow:0 8px 24px #0004}
 .mini{display:inline-block;width:70px;height:7px;background:var(--hv);border-radius:4px;vertical-align:middle}.mini i{display:block;height:100%;background:var(--ok);border-radius:4px}#dsum{color:var(--mu);font-size:12px;margin-left:8px}
 </style></head><body>
 <header><h1>🚔 LSSD MDT Audit Tracker<small id="st">Memuat…</small></h1>
-<div class="tools" style="margin:0"><button id="rf" title="Muat ulang">🔄</button><button id="th" title="Tema">🌓</button><button id="im">⬆ Import CSV</button><input type="file" id="fi" accept=".csv" hidden><button id="ex">⬇ CSV</button><button class="p" id="add">+ Tambah MDT</button></div></header>
+<div class="tools" style="margin:0"><button id="rf" title="Muat ulang">🔄</button><button id="th" title="Tema">🌓</button><button id="im">⬆ Import CSV</button><input type="file" id="fi" accept=".csv" hidden><button id="ex">⬇ CSV</button></div></header>
 <div class="wrap">
 <div class="stats" id="stats"></div>
 <div class="row"><div class="card"><b>Kelengkapan per kolom</b><div id="cols"></div></div><div class="card"><b>Beban per Checker</b><div id="chk"></div></div></div>
@@ -50,16 +62,24 @@ dialog{border:1px solid var(--bd);border-radius:16px;background:var(--card);colo
 <div class="tw"><table><thead><tr><th id="sd" style="cursor:pointer" title="Klik untuk membalik urutan">Tanggal <span id="sa">▼</span></th><th>ID MDT</th><th>IC/MDT</th><th>Deputy</th><th>Unit Responding</th><th>Charge List</th><th>Narrative</th><th>Processed Suspect</th><th>Criminals</th><th>Evidence/Photo</th><th>Status</th><th>Checker</th><th>Notes</th><th></th></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="em" hidden>Tidak ada data.</div></div>
 <div style="text-align:center;padding:12px" id="mr" hidden><button id="mb">Tampilkan lebih banyak</button></div>
 </div>
+<div class="fab"><button id="addb" title="Input banyak MDT sekaligus (tombol B)">📋 Input Banyak <kbd>B</kbd></button><button class="p" id="add" title="Tambah 1 MDT (tombol N)">＋ Tambah MDT <kbd>N</kbd></button></div>
+<div id="toast" hidden></div>
+<dialog id="bg" class="big"><div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">📋 Input Banyak MDT</h3><span class="hint">Salin baris dari Google Sheets / Excel lalu tempel (<kbd>Ctrl</kbd>+<kbd>V</kbd>) di sel mana saja · <kbd>Enter</kbd> = baris berikutnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> = simpan</span></div>
+<div class="tools ap">Isi semua baris:<input type="date" id="ba_d" title="Tanggal"><select id="ba_t"><option value="">Tipe…</option><option>IC</option><option>MDT</option></select><input id="ba_c" list="cl" placeholder="Checker"><select id="ba_s"><option value="">Status…</option><option>Pending</option><option value="auto">⚡ Auto</option><option>Approved</option><option>Incomplete</option></select><button type="button" id="ba">Terapkan</button></div>
+<div class="bw"><table><thead id="bth"></thead><tbody id="btb"></tbody></table></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" id="b1">＋ 1 baris</button><button type="button" id="b5">＋ 5 baris</button><button type="button" id="bcl">🧹 Kosongkan</button><span id="bsum" class="hint"></span><span style="flex:1"></span><button type="button" id="bcn">Tutup</button><button type="button" class="p" id="bsv">💾 Simpan</button></div>
+</div></dialog>
 <dialog id="dg"><div class="f">
 <h3 class="w" style="margin:0" id="dt">Tambah MDT</h3>
 <label>Tanggal<input type="date" id="d"></label><label>ID MDT<input id="i" inputmode="numeric"></label>
 <label>Tipe<select id="t"><option>IC</option><option>MDT</option></select></label><label>Checker / Approver<input id="c" list="cl"></label>
-<label class="w">Nama Deputy<input id="n"></label>
+<label class="w">Nama Deputy<input id="n" list="nl"></label>
 <div class="ck" id="cks"></div>
 <label>Status<select id="s"><option>Approved</option><option>Incomplete</option><option>Pending</option></select></label><label>&nbsp;<button type="button" id="au">⚡ Auto-status</button></label>
 <label class="w">Notes<textarea id="no" rows="3"></textarea></label>
 <div class="w" style="display:flex;gap:8px;justify-content:flex-end"><button id="cn">Batal</button><button class="p" id="sv">Simpan</button></div>
-</div></dialog><datalist id="cl"></datalist>
+</div></dialog><datalist id="cl"></datalist><datalist id="nl"></datalist>
 <script>
 const K=[['e','Unit Responding'],['f','Charge List'],['g','Narrative'],['h','Processed Suspect'],['cr','Criminals'],['j','Evidence/Photo']];
 const $=id=>document.getElementById(id),PAGE=100;
@@ -67,6 +87,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let rows=[],agg=[],lim=PAGE,editRow=null,sig='',pending=0,chain=Promise.resolve(),ds=['tot',-1],tok='';
 $('cks').innerHTML=K.map(([k,l])=>`<label><input type="checkbox" id="k_${k}">${l}</label>`).join('');
 $('th').onclick=()=>{const r=document.documentElement,d=matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=(r.dataset.theme||(d?'dark':'light'))==='dark'?'light':'dark'};
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const toast=m=>{const t=$('toast');(document.querySelector('dialog[open]')||document.body).append(t);t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,3000)};
 const auto=o=>K.every(([k])=>o[k])?'Approved':'Incomplete';
 const fd=d=>/^\d{4}-\d\d-\d\d$/.test(d)?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short'}):d;
 async function api(b){
@@ -90,7 +112,7 @@ function refresh(){
   const key=(r.n||'').trim().toLowerCase().replace(/\s+/g,' ');if(!key)return;const a=dm[key]||(dm[key]={key,name:key.replace(/(^|\s)\S/g,m=>m.toUpperCase()),tot:0,ap:0,inc:0,pe:0});a.tot++;if(r.s==='Approved')a.ap++;else if(r.s==='Incomplete')a.inc++;else a.pe++});
  const mx=Math.max(1,...Object.values(cc).map(v=>v[0]));
  $('chk').innerHTML=Object.entries(cc).sort((a,b)=>b[1][0]-a[1][0]).map(([c,v])=>`<div class="bar"><span style="width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c)}</span><div class="t"><i style="width:${v[0]/mx*100}%"></i></div><span>${v[1]}/${v[0]}</span></div>`).join('');
- agg=Object.values(dm);agg.forEach(a=>a.rate=a.ap/a.tot);drawRecap();drawRows()}
+ agg=Object.values(dm);agg.forEach(a=>a.rate=a.ap/a.tot);$('nl').innerHTML=agg.map(a=>`<option value="${esc(a.name)}">`).join('');drawRecap();drawRows()}
 const qv=()=>$('q').value.trim().toLowerCase().replace(/\s+/g,' ');
 function drawRecap(){const q=qv();let L=agg.filter(a=>!q||a.key.includes(q));const[f,d]=ds;
  L.sort((a,b)=>f==='name'?-d*a.name.localeCompare(b.name):d*((a[f]-b[f])||(b.tot-a.tot)));
@@ -120,13 +142,56 @@ document.querySelector('.dw thead').onclick=e=>{const f=e.target.dataset.s;if(!f
 let tm;$('q').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{lim=PAGE;drawRecap();drawRows()},150)};
 ['fs','fc','ft','so'].forEach(i=>$(i).oninput=()=>{lim=PAGE;localStorage.setItem('mdtSort',$('so').value);drawRows()});
 $('sd').onclick=()=>{$('so').value=$('so').value==='asc'?'desc':'asc';$('so').oninput()};
-function openD(r){editRow=r||null;$('dt').textContent=r?'Edit MDT':'Tambah MDT';$('d').value=/^\d{4}-/.test(r?.d||'')?r.d:(r?'':new Date().toISOString().slice(0,10));$('i').value=r?.i||'';$('t').value=r?.t||'IC';$('c').value=r?.c||'';$('n').value=r?.n||'';$('s').value=r?.s||'Pending';$('no').value=r?.no||'';K.forEach(([k])=>$('k_'+k).checked=!!r?.[k]);$('dg').showModal()}
+function openD(r){editRow=r||null;$('dt').textContent=r?'Edit MDT':'Tambah MDT';$('d').value=/^\d{4}-/.test(r?.d||'')?r.d:(r?'':today());$('i').value=r?.i||'';$('t').value=r?.t||'IC';$('c').value=r?.c||'';$('n').value=r?.n||'';$('s').value=r?.s||'Pending';$('no').value=r?.no||'';K.forEach(([k])=>$('k_'+k).checked=!!r?.[k]);$('dg').showModal();if(!r)setTimeout(()=>$('i').focus())}
 $('add').onclick=()=>openD(null);$('cn').onclick=()=>$('dg').close();
 $('au').onclick=()=>{const o={};K.forEach(([k])=>o[k]=$('k_'+k).checked);$('s').value=auto(o)};
 $('sv').onclick=()=>{if(!$('n').value.trim()||!$('i').value.trim()){alert('Nama deputy dan ID MDT wajib diisi');return}
  const o={d:$('d').value||(editRow?.d||''),i:$('i').value.trim(),t:$('t').value,c:$('c').value.trim(),n:$('n').value.trim(),s:$('s').value,no:$('no').value.trim()};K.forEach(([k])=>o[k]=$('k_'+k).checked);$('dg').close();
  if(editRow){const r=editRow;Object.assign(r,o);sig='';refresh();enqueue(()=>api({action:'update',row:r.row,data:o}))}
- else enqueue(async()=>{await api({action:'add',data:o});await load(true)})};
+ else enqueue(async()=>{await api({action:'add',data:o});await load(true);toast('✅ MDT tersimpan')})};
+// --- input banyak sekaligus (grid ala spreadsheet) ---
+const FC=['d','i','t','n',...K.map(x=>x[0]),'s','c','no'];let bdef={d:today(),t:'IC',c:''};
+$('bth').innerHTML=`<tr><th style="width:30px">#</th><th style="width:130px">Tanggal</th><th style="width:88px">ID MDT</th><th style="width:72px">IC/MDT</th><th style="width:170px">Deputy</th>${K.map(([k,l])=>`<th data-ck="${k}" style="width:56px" title="Klik untuk centang / hapus centang semua baris">${l}</th>`).join('')}<th style="width:110px">Status</th><th style="width:125px">Checker</th><th style="width:150px">Notes</th><th style="width:38px"></th></tr>`;
+const bf=(tr,f)=>tr.querySelector(`[data-f="${f}"]`);
+function addRow(){const p=$('btb').lastElementChild,tr=document.createElement('tr');
+ tr.innerHTML=`<td class="nr"></td><td><input type="date" data-f="d"></td><td><input data-f="i" inputmode="numeric" placeholder="ID"></td><td><select data-f="t"><option>IC</option><option>MDT</option></select></td><td><input data-f="n" list="nl" placeholder="Nama deputy"></td>${K.map(([k])=>`<td><input type="checkbox" data-f="${k}"></td>`).join('')}<td><select data-f="s"><option>Pending</option><option value="auto">⚡ Auto</option><option>Approved</option><option>Incomplete</option></select></td><td><input data-f="c" list="cl" placeholder="Checker"></td><td><input data-f="no" placeholder="Catatan"></td><td><button type="button" class="g" data-x title="Hapus baris">✕</button></td>`;
+ ['d','t','c'].forEach(f=>bf(tr,f).value=p?bf(p,f).value:bdef[f]);$('btb').append(tr);return tr}
+function setF(tr,f,v){const el=bf(tr,f);if(!el)return;v=String(v??'').trim();
+ if(el.type==='checkbox')el.checked=/^(true|1|ya|y|yes|v|ok|✓|✔|x)$/i.test(v);
+ else if(f==='d'){const k=dk(v);if(k!=null)el.value=new Date(k).toISOString().slice(0,10)}
+ else if(f==='t'){if(v)el.value=v.toUpperCase().startsWith('MDT')?'MDT':'IC'}
+ else if(f==='s'){const m=['Approved','Incomplete','Pending'].find(x=>x.toLowerCase()===v.toLowerCase());if(m)el.value=m}
+ else el.value=v}
+function chk(){const ex=new Set(rows.map(r=>String(r.i??'').trim()).filter(Boolean)),seen={},T=[...$('btb').rows];let n=0,d=0;
+ T.forEach(tr=>{const v=bf(tr,'i').value.trim();if(v)seen[v]=(seen[v]||0)+1});
+ T.forEach((tr,x)=>{tr.cells[0].textContent=x+1;const ie=bf(tr,'i'),ne=bf(tr,'n'),v=ie.value.trim(),used=v||ne.value.trim();if(used)n++;else{ie.classList.remove('err');ne.classList.remove('err')}
+  const dup=!!v&&(ex.has(v)||seen[v]>1);ie.classList.toggle('dup',dup);ie.title=dup?(ex.has(v)?'ID MDT ini sudah ada di database':'ID MDT ganda di daftar ini'):'';if(dup)d++});
+ $('bsum').textContent=`${T.length} baris · ${n} MDT terisi`+(d?` · ⚠️ ${d} ID sudah ada/ganda`:'');if(!$('bsv').disabled)$('bsv').textContent=n?`💾 Simpan ${n} MDT`:'💾 Simpan'}
+function clearB(){const l=$('btb').lastElementChild;if(l)bdef={d:bf(l,'d').value||today(),t:bf(l,'t').value,c:bf(l,'c').value};$('btb').innerHTML='';for(let k=0;k<5;k++)addRow();chk()}
+function openB(){if(!$('btb').rows.length)clearB();chk();$('bg').showModal();const f=[...$('btb').rows].find(tr=>!bf(tr,'i').value.trim());if(f)setTimeout(()=>bf(f,'i').focus())}
+$('addb').onclick=openB;$('bcn').onclick=()=>$('bg').close();
+$('b1').onclick=()=>{bf(addRow(),'i').focus();chk()};$('b5').onclick=()=>{const f=addRow();for(let k=0;k<4;k++)addRow();bf(f,'i').focus();chk()};
+$('bcl').onclick=()=>{if([...$('btb').rows].some(tr=>bf(tr,'i').value.trim()||bf(tr,'n').value.trim())&&!confirm('Hapus semua isian di daftar ini?'))return;clearB()};
+$('ba').onclick=()=>{const v={d:$('ba_d').value,t:$('ba_t').value,c:$('ba_c').value.trim(),s:$('ba_s').value};[...$('btb').rows].forEach(tr=>Object.entries(v).forEach(([f,x])=>{if(x)bf(tr,f).value=x}));['d','t','c'].forEach(f=>{if(v[f])bdef[f]=v[f]});toast('Diterapkan ke semua baris')};
+$('bth').onclick=e=>{const k=e.target.closest('[data-ck]')?.dataset.ck;if(!k)return;const B=[...$('btb').querySelectorAll(`[data-f="${k}"]`)],on=!B.every(b=>b.checked);B.forEach(b=>b.checked=on)};
+$('btb').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const tr=b.closest('tr');if($('btb').rows.length>1)tr.remove();else{tr.remove();addRow()}chk()};
+$('btb').oninput=e=>{e.target.classList.remove('err');if(/^[in]$/.test(e.target.dataset.f))chk()};
+$('btb').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.ctrlKey||e.metaKey||e.shiftKey)return;const el=e.target.closest('[data-f]');if(!el)return;e.preventDefault();const n=el.closest('tr').nextElementSibling||addRow();bf(n,el.dataset.f).focus();chk()});
+$('btb').addEventListener('paste',e=>{const el=e.target.closest('[data-f]');if(!el)return;const t=(e.clipboardData||window.clipboardData).getData('text').replace(/\r/g,'').replace(/\n+$/,'');
+ if(!/[\t\n]/.test(t))return;e.preventDefault();const c0=FC.indexOf(el.dataset.f);let tr=el.closest('tr'),c=0;
+ t.split('\n').forEach(line=>{if(!tr)tr=addRow();line.split('\t').forEach((v,j)=>FC[c0+j]&&setF(tr,FC[c0+j],v));tr=tr.nextElementSibling;c++});chk();toast(`📋 ${c} baris ditempel`)});
+$('bg').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('bsv').click()}});
+$('bsv').onclick=()=>{if($('bsv').disabled)return;const L=[],bad=[];let dup=0;
+ [...$('btb').rows].forEach((tr,x)=>{const o={};tr.querySelectorAll('[data-f]').forEach(el=>o[el.dataset.f]=el.type==='checkbox'?el.checked:el.value.trim());
+  if(!o.i&&!o.n)return;if(!o.i||!o.n){bad.push(x+1);bf(tr,o.i?'n':'i').classList.add('err');return}
+  if(o.s==='auto')o.s=auto(o);if(bf(tr,'i').classList.contains('dup'))dup++;L.push(o)});
+ if(bad.length){alert('Baris '+bad.join(', ')+': ID MDT dan Nama Deputy wajib diisi');return}
+ if(!L.length){alert('Belum ada data. Isi minimal ID MDT dan Nama Deputy.');return}
+ if(dup&&!confirm(dup+' MDT memakai ID yang sudah ada / ganda. Tetap simpan?'))return;
+ const b=$('bsv');b.disabled=true;b.textContent='Menyimpan…';
+ enqueue(async()=>{try{for(let k=0;k<L.length;k+=200)await api({action:'import',rows:L.slice(k,k+200)});$('bg').close();clearB();await load(true);toast(`✅ ${L.length} MDT tersimpan`)}finally{b.disabled=false;chk()}})};
+// --- pintasan keyboard: N = tambah 1, B = input banyak (dari halaman mana saja) ---
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='n'){e.preventDefault();openD(null)}else if(k==='b'){e.preventDefault();openB()}});
 function parseCSV(t){const R=[];let r=[],c='',q=false;for(let k=0;k<t.length;k++){const ch=t[k];if(q){if(ch=='"'){if(t[k+1]=='"'){c+='"';k++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==','){r.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[k+1]=='\n')k++;r.push(c);R.push(r);r=[];c=''}else c+=ch}if(c||r.length){r.push(c);R.push(r)}return R}
 $('im').onclick=()=>$('fi').click();
 $('fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;const R=parseCSV(await f.text());const B=v=>/^true$/i.test((v||'').trim());
@@ -137,5 +202,5 @@ $('fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;const R=parseC
 $('ex').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const h=['Tanggal','ID MDT','Tipe','Deputy',...K.map(x=>x[1]),'Status','Checker','Notes'];
  const csv=[h.map(q).join(',')].concat(filt().map(r=>[r.d,r.i,r.t,r.n,...K.map(([k])=>r[k]?'TRUE':'FALSE'),r.s,r.c,r.no].map(q).join(','))).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='mdt-audit.csv';a.click()};
-load();setInterval(()=>{if(!document.hidden&&!pending&&!$('dg').open&&true)load()},30000);
+load();setInterval(()=>{if(!document.hidden&&!pending&&!$('dg').open&&!$('bg').open)load()},30000);
 </script></body></html>
