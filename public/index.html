@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LSSD MDT Audit Tracker</title><!-- versi: tanpa-password-v5 -->
-<link rel="stylesheet" href="style.css?v=5"></head><body>
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<script>try{var s=JSON.parse(localStorage.getItem("mdtT")||"null");if(!(s&&s.exp>Date.now())&&!sessionStorage.getItem("mdtGuest"))location.replace("login.html")}catch(e){location.replace("login.html")}</script>
+<title>LSSD MDT Audit Tracker</title><!-- versi: login-v6 -->
+<link rel="stylesheet" href="style.css?v=6"></head><body>
 <header><h1>🚔 LSSD MDT Audit Tracker<small id="st">Memuat…</small></h1>
-<div class="tools" style="margin:0"><button id="rf" title="Muat ulang">🔄</button><button id="fx" hidden title="Ada tanggal yang belum memuat tahun">🛠 Perbaiki tanggal (<span id="fxn"></span>)</button><button id="th" title="Tema">🌓</button><button id="im">⬆ Import CSV</button><input type="file" id="fi" accept=".csv,.json" hidden><button id="ex">⬇ CSV</button><button id="bk" title="Cadangan lengkap seluruh data">💾 Backup</button></div></header>
+<div class="tools" style="margin:0;align-items:center"><span id="who" class="hint"></span><button id="rf" title="Muat ulang">🔄</button><button id="fx" class="ed" hidden title="Ada tanggal yang belum memuat tahun">🛠 Perbaiki tanggal (<span id="fxn"></span>)</button><button id="th" title="Tema">🌓</button><button id="im" class="ed">⬆ Import CSV</button><input type="file" id="fi" accept=".csv,.json" hidden><button id="ex" class="ed">⬇ CSV</button><button id="bk" class="ed" title="Cadangan lengkap seluruh data">💾 Backup</button><button id="pwb" class="ed" title="Ganti password">🔑</button><button id="lo"></button></div></header>
 <div class="wrap">
 <div class="stats" id="stats"></div>
 <div class="row"><div class="card"><b>Kelengkapan per kolom</b><div id="cols"></div></div><div class="card"><b>Beban per Checker</b><div id="chk"></div></div></div>
@@ -17,11 +18,11 @@
 <select id="ft"><option value="">IC + MDT</option><option>IC</option><option>MDT</option></select>
 <select id="so" title="Urutkan berdasarkan tanggal"><option value="desc">📅 Terbaru → Terlama</option><option value="asc">📅 Terlama → Terbaru</option></select>
 <input type="date" id="df" title="Dari tanggal"><input type="date" id="dt2" title="Sampai tanggal"><select id="fm" title="Tampilkan yang belum lengkap"></select><button id="rs" title="Reset semua filter">✖ Reset</button></div>
-<div class="card bb" id="bb" hidden><b><span id="bn">0</span> dipilih</b><select id="bs"><option value="">Ubah status…</option><option>Approved</option><option>Incomplete</option><option>Pending</option></select><input id="bc" list="cl" placeholder="Set checker…"><button class="p" id="bap">Terapkan</button><button id="bdl">🗑 Hapus</button><button id="bx">Batal</button></div>
-<div class="tw"><table><thead><tr><th><input type="checkbox" id="sall" title="Pilih semua hasil filter"></th><th id="sd" style="cursor:pointer" title="Klik untuk membalik urutan">Tanggal <span id="sa">▼</span></th><th>ID MDT</th><th>IC/MDT</th><th>Deputy</th><th>Unit Responding</th><th>Charge List</th><th>Narrative</th><th>Processed Suspect</th><th>Criminals</th><th>Evidence/Photo</th><th>Status</th><th>Checker</th><th>Notes</th><th></th></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="em" hidden>Tidak ada data.</div></div>
+<div class="card bb ed" id="bb" hidden><b><span id="bn">0</span> dipilih</b><select id="bs"><option value="">Ubah status…</option><option>Approved</option><option>Incomplete</option><option>Pending</option></select><input id="bc" list="cl" placeholder="Set checker…"><button class="p" id="bap">Terapkan</button><button id="bdl">🗑 Hapus</button><button id="bx">Batal</button></div>
+<div class="tw"><table><thead><tr><th class="ed"><input type="checkbox" id="sall" title="Pilih semua hasil filter"></th><th id="sd" style="cursor:pointer" title="Klik untuk membalik urutan">Tanggal <span id="sa">▼</span></th><th>ID MDT</th><th>IC/MDT</th><th>Deputy</th><th>Unit Responding</th><th>Charge List</th><th>Narrative</th><th>Processed Suspect</th><th>Criminals</th><th>Evidence/Photo</th><th>Status</th><th>Checker</th><th class="ed">Notes</th><th class="ed"></th></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="em" hidden>Tidak ada data.</div></div>
 <div style="text-align:center;padding:12px" id="mr" hidden><button id="mb">Tampilkan lebih banyak</button></div>
 </div>
-<div class="fab"><button id="addb" title="Input banyak MDT sekaligus (tombol B)">📋 Input Banyak <kbd>B</kbd></button><button class="p" id="add" title="Tambah 1 MDT (tombol N)">＋ Tambah MDT <kbd>N</kbd></button></div>
+<div class="fab ed"><button id="addb" title="Input banyak MDT sekaligus (tombol B)">📋 Input Banyak <kbd>B</kbd></button><button class="p" id="add" title="Tambah 1 MDT (tombol N)">＋ Tambah MDT <kbd>N</kbd></button></div>
 <div id="toast" hidden></div>
 <dialog id="bg" class="big"><div style="display:flex;flex-direction:column;gap:10px">
 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">📋 Input Banyak MDT</h3><span class="hint">Salin baris dari Google Sheets / Excel lalu tempel (<kbd>Ctrl</kbd>+<kbd>V</kbd>) di sel mana saja · <kbd>Enter</kbd> = baris berikutnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> = simpan · <kbd>Ctrl</kbd>+<kbd>D</kbd> = salin sel dari baris atas · tombol ✓ = centang semua kolom baris itu</span></div>
@@ -38,5 +39,5 @@
 <label>Status<select id="s"><option>Approved</option><option>Incomplete</option><option>Pending</option></select></label><label>&nbsp;<button type="button" id="au">⚡ Auto-status</button></label>
 <label class="w">Notes<textarea id="no" rows="3"></textarea></label>
 <div class="w" style="display:flex;gap:8px;justify-content:flex-end"><button id="cn">Batal</button><button id="sv2" title="Ctrl+Enter">＋ Simpan & Tambah Lagi</button><button class="p" id="sv">Simpan</button></div>
-</div></dialog><datalist id="cl"></datalist><datalist id="nl"></datalist>
-<script src="app.js?v=5" defer></script></body></html>
+</div></dialog><dialog id="pw"><div class="f"><h3 class="w" style="margin:0">🔑 Ganti Password</h3><label class="w">Password lama<input type="password" id="po" autocomplete="current-password"></label><label>Password baru (min. 8)<input type="password" id="pn" autocomplete="new-password"></label><label>Ulangi password baru<input type="password" id="pc" autocomplete="new-password"></label><div class="w" id="pe" style="color:var(--bad);min-height:16px"></div><div class="w" style="display:flex;gap:8px;justify-content:flex-end"><button id="pcn">Batal</button><button class="p" id="psv">Simpan</button></div></div></dialog><datalist id="cl"></datalist><datalist id="nl"></datalist>
+<script src="app.js?v=6" defer></script></body></html>

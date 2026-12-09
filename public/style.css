@@ -42,3 +42,5 @@ input.dup{border-color:#d97706;background:#d9770622}input.err{border-color:var(-
 .mini{display:inline-block;width:70px;height:7px;background:var(--hv);border-radius:4px;vertical-align:middle}.mini i{display:block;height:100%;background:var(--ok);border-radius:4px}#dsum{color:var(--mu);font-size:12px;margin-left:8px}
 .bb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;position:sticky;top:8px;z-index:6;padding:10px 14px;box-shadow:0 6px 20px #0002}.bb[hidden]{display:none}
 tbody#tb tr{content-visibility:auto;contain-intrinsic-size:auto 41px}
+body.guest .ed{display:none!important}
+#who{margin-right:4px;max-width:280px;line-height:1.2}

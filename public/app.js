@@ -1,6 +1,9 @@
 const K=[['e','Unit Responding'],['f','Charge List'],['g','Narrative'],['h','Processed Suspect'],['cr','Criminals'],['j','Evidence/Photo']];
 const $=id=>document.getElementById(id),PAGE=100;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let SES=(()=>{try{const s=JSON.parse(localStorage.getItem('mdtT')||'null');return s&&s.exp>Date.now()?s:null}catch(e){return null}})();const G=!SES,CK=G?'mdtG':'mdtC';
+function logout(expired){['mdtT','mdtC'].forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem('mdtGuest');location.href='login.html'+(expired?'?e=1':'')}
+document.body.classList.toggle('guest',G);
 let rows=[],byId=new Map(),agg=[],lim=PAGE,editRow=null,ver=0,rev=0,shown=0,pending=0,chain=Promise.resolve(),ds=['tot',-1],sel=new Set(),fk='',fl=[],ck='',ns='',raf=0;
 const stamp=r=>{r._k=dk(r.d);r._n=(r.n||'').toLowerCase()};
 const prep=L=>{byId=new Map();L.forEach(r=>{stamp(r);byId.set(r.id,r)});return L};
@@ -13,16 +16,16 @@ const toast=(m,act)=>{const t=$('toast');(document.querySelector('dialog[open]')
 const auto=o=>K.every(([k])=>o[k])?'Approved':'Incomplete';
 const fd=d=>ISO.test(d)?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):d;
 async function api(b){
-  const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,tok:SES&&SES.t})});
   const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error('Backend tidak berjalan (deploy harus lewat GitHub/CLI, bukan drag-drop). Respon: '+t.replace(/<[^>]*>/g,' ').slice(0,120))}
-  if(j.error)throw new Error(j.error);return j}
-function enqueue(f){pending++;$('st').textContent='Menyimpan…';chain=chain.then(f).catch(async e=>{alert(e.message);await load(true)}).finally(()=>{if(!--pending)$('st').textContent='● Tersimpan · '+rows.length+' record'})}
+  if(j.error){const e=new Error(j.error);e.auth=j.code==='auth';throw e}return j}
+function enqueue(f){pending++;$('st').textContent='Menyimpan…';chain=chain.then(f).catch(async e=>{if(e.auth){alert(e.message);logout(true);return}alert(e.message);await load(true)}).finally(()=>{if(!--pending)$('st').textContent='● Tersimpan · '+rows.length+' record'})}
 const stat=()=>$('st').textContent='● Terhubung · '+rows.length+' record · '+new Date().toLocaleTimeString('id-ID');
 async function load(force){
   try{const j=await api({action:'list',v:force?0:ver});if(j.same){stat();return}
-    try{localStorage.setItem('mdtC',JSON.stringify({v:j.v,rows:j.rows}))}catch(e){}
+    try{localStorage.setItem(CK,JSON.stringify({v:j.v,rows:j.rows}))}catch(e){}
     ver=j.v;rows=prep(j.rows);stat();refreshNow()}
-  catch(e){$('st').textContent='Gagal: '+e.message}}
+  catch(e){if(e.auth){logout(true);return}$('st').textContent='Gagal: '+e.message}}
 $('rf').onclick=()=>load(true);
 // --- data turunan (dihitung sekali per perubahan data) ---
 function refreshNow(){rev++;
@@ -65,8 +68,8 @@ function srt(L){const s=$('so').value==='asc'?1:-1;
 $('so').value=localStorage.getItem('mdtSort')==='asc'?'asc':'desc';
 function filt(){const q=qv(),s=$('fs').value,c=$('fc').value,t=$('ft').value,m=$('fm').value,a=$('df').value?dk($('df').value):null,b=$('dt2').value?dk($('dt2').value):null,key=[rev,s,c,t,q,m,a,b,$('so').value].join('|');
  if(key===fk)return fl;fk=key;
- return fl=srt(rows.filter(r=>(!s||r.s===s)&&(!c||r.c===c)&&(!t||r.t===t)&&(!q||r._n.includes(q)||String(r.i??'').toLowerCase().includes(q))&&(!m||!r[m])&&(a==null||(r._k!=null&&r._k>=a))&&(b==null||(r._k!=null&&r._k<=b))))}
-const rowH=r=>`<tr data-id="${r.id}"${r.ts?` title="Diubah: ${esc(new Date(r.ts).toLocaleString('id-ID'))}"`:''}><td><input type="checkbox" data-sel ${sel.has(r.id)?'checked':''}></td><td${r._k==null?' title="Tanggal belum memuat tahun — klik 🛠 Perbaiki tanggal"':''}>${esc(fd(r.d))}${r._k==null&&r.d?' ⚠️':''}</td><td>${esc(r.i)}</td><td><span class="ty ${r.t==='MDT'?'MDT':''}">${esc(r.t)}</span></td><td class="l"><b>${esc(r.n)}</b></td>${K.map(([k])=>`<td><input type="checkbox" data-k="${k}" ${r[k]?'checked':''}></td>`).join('')}<td><span class="pill ${esc(r.s)}">${esc(r.s)}</span></td><td>${esc(r.c)}</td><td class="note">${esc(r.no)}</td><td style="white-space:nowrap"><button class="g" data-a="e">✏️</button> <button class="g" data-a="x">🗑</button></td></tr>`;
+ return fl=srt(rows.filter(r=>(!s||r.s===s)&&(!c||r.c===c)&&(!t||r.t===t)&&(!q||r._n.includes(q)||(!G&&String(r.i??'').toLowerCase().includes(q)))&&(!m||!r[m])&&(a==null||(r._k!=null&&r._k>=a))&&(b==null||(r._k!=null&&r._k<=b))))}
+const rowH=r=>`<tr data-id="${r.id}"${r.ts?` title="Diubah: ${esc(new Date(r.ts).toLocaleString('id-ID'))}${r.by?' oleh '+esc(r.by):''}"`:''}><td class="ed"><input type="checkbox" data-sel ${sel.has(r.id)?'checked':''}></td><td${r._k==null?' title="Tanggal belum memuat tahun — klik 🛠 Perbaiki tanggal"':''}>${esc(fd(r.d))}${r._k==null&&r.d?' ⚠️':''}</td><td>${esc(r.i)}</td><td><span class="ty ${r.t==='MDT'?'MDT':''}">${esc(r.t)}</span></td><td class="l"><b>${esc(r.n)}</b></td>${K.map(([k])=>`<td><input type="checkbox" data-k="${k}" ${r[k]?'checked':''} ${G?'disabled':''}></td>`).join('')}<td><span class="pill ${esc(r.s)}">${esc(r.s)}</span></td><td>${esc(r.c)}</td><td class="note ed">${esc(r.no)}</td><td class="ed" style="white-space:nowrap"><button class="g" data-a="e">✏️</button> <button class="g" data-a="x">🗑</button></td></tr>`;
 function drawRows(app){const f=filt(),to=Math.min(lim,f.length),h=f.slice(app?shown:0,to).map(rowH).join('');$('sa').textContent=$('so').value==='asc'?'▲':'▼';
  if(app)$('tb').insertAdjacentHTML('beforeend',h);else $('tb').innerHTML=h;shown=to;
  $('em').hidden=f.length>0;$('mr').hidden=f.length<=lim;$('mb').textContent=`Tampilkan lebih banyak (${Math.max(0,f.length-lim)} lagi)`;bulk()}
@@ -78,7 +81,7 @@ function del(L){const S=new Set(L.map(r=>r.id));rows=rows.filter(r=>!S.has(r.id)
 $('mb').onclick=()=>{lim+=PAGE;drawRows(1)};
 new IntersectionObserver(e=>{if(e[0].isIntersecting&&!$('mr').hidden){lim+=PAGE;drawRows(1)}},{rootMargin:'500px'}).observe($('mr'));
 // --- interaksi: update lokal langsung (tanpa menunggu server) ---
-$('tb').onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;const r=byId.get(+tr.dataset.id);if(!r)return;const d=e.target.dataset;
+$('tb').onclick=e=>{if(G)return;const tr=e.target.closest('tr');if(!tr)return;const r=byId.get(+tr.dataset.id);if(!r)return;const d=e.target.dataset;
  if('sel' in d){e.target.checked?sel.add(r.id):sel.delete(r.id);bulk()}
  else if(d.k){const set={[d.k]:e.target.checked};set.s=auto({...r,...set});Object.assign(r,set);refresh();enqueue(()=>api({action:'patch',ids:[r.id],set}))}
  else if(d.a==='e')openD(r);
@@ -158,7 +161,7 @@ $('bsv').onclick=()=>{if($('bsv').disabled)return;const L=[],bad=[];let dup=0;
  const b=$('bsv');b.disabled=true;b.textContent='Menyimpan…';
  enqueue(async()=>{try{for(let k=0;k<L.length;k+=200)await api({action:'import',rows:L.slice(k,k+200)});$('bg').close();clearB();await load(true);toast(`✅ ${L.length} MDT tersimpan`)}finally{b.disabled=false;chk()}})};
 // --- pintasan keyboard: N = tambah 1, B = input banyak (dari halaman mana saja) ---
-document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='n'){e.preventDefault();openD(null)}else if(k==='b'){e.preventDefault();openB()}else if(k==='/'){e.preventDefault();$('q').focus()}});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(G&&k!=='/')return;if(k==='n'){e.preventDefault();openD(null)}else if(k==='b'){e.preventDefault();openB()}else if(k==='/'){e.preventDefault();$('q').focus()}});
 function parseCSV(t){const R=[];let r=[],c='',q=false;for(let k=0;k<t.length;k++){const ch=t[k];if(q){if(ch=='"'){if(t[k+1]=='"'){c+='"';k++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==','){r.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[k+1]=='\n')k++;r.push(c);R.push(r);r=[];c=''}else c+=ch}if(c||r.length){r.push(c);R.push(r)}return R}
 const jparse=t=>{try{const a=JSON.parse(t);return Array.isArray(a)?a.filter(x=>x&&x.i&&x.n).map(x=>({...x,d:normD(x.d)})):[]}catch(e){return[]}};
 $('im').onclick=()=>$('fi').click();
@@ -172,6 +175,11 @@ $('ex').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const h
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='mdt-audit.csv';a.click()};
 $('bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows.map(({_k,_n,id,ts,...r})=>r),null,1)],{type:'application/json'}));a.download='mdt-backup-'+today()+'.json';a.click()};
 // --- boot: tampilkan cache lokal seketika, lalu sinkron (balasan sangat kecil bila tidak ada perubahan) ---
-try{const c=JSON.parse(localStorage.getItem('mdtC')||'null');if(c&&c.rows&&c.rows.length){ver=c.v||0;rows=prep(c.rows);refreshNow();$('st').textContent='Memuat dari cache · '+rows.length+' record…'}}catch(e){}
+try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.rows&&c.rows.length){ver=c.v||0;rows=prep(c.rows);refreshNow();$('st').textContent='Memuat dari cache · '+rows.length+' record…'}}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!pending)load()});
+$('who').textContent=G?'👁 Tamu · hanya lihat & cari nama':'👮 '+SES.rank+' '+SES.name;if(G)$('q').placeholder='🔍 Cari nama deputy';
+$('lo').textContent=G?'🔐 Login Staff':'Keluar';$('lo').onclick=()=>{if(G){sessionStorage.removeItem('mdtGuest');location.href='login.html'}else logout()};
+$('pwb').onclick=()=>{['po','pn','pc'].forEach(i=>$(i).value='');$('pe').textContent='';$('pw').showModal();$('po').focus()};$('pcn').onclick=()=>$('pw').close();
+$('psv').onclick=async()=>{if($('pn').value!==$('pc').value){$('pe').textContent='Ulangi password baru dengan sama persis';return}
+ try{const r=await api({action:'passwd',old:$('po').value,new:$('pn').value});SES={...SES,t:r.tok,exp:r.exp};localStorage.setItem('mdtT',JSON.stringify(SES));$('pw').close();toast('✅ Password diganti')}catch(e){$('pe').textContent=e.message}};
 load();setInterval(()=>{if(!document.hidden&&!pending&&!$('dg').open&&!$('bg').open)load()},30000);

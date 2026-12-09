@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Login · LSSD MDT Audit Tracker</title><link rel="stylesheet" href="style.css?v=6">
+<style>
+body{display:grid;place-items:center;min-height:100vh;padding:20px}
+.lg{width:min(410px,100%);padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px #0002}
+.lg h1{text-align:center;font-size:22px}.lg h1 span{font-size:42px;display:block;margin-bottom:6px}
+.lg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu)}
+.lg input{font-size:15px;padding:11px 12px}.pw{position:relative}.pw input{width:100%;padding-right:44px}
+.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;padding:6px 9px}
+#go{padding:12px;font-size:15px;font-weight:600}#er{color:var(--bad);font-size:13px;min-height:18px;text-align:center}
+.or{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:12px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--bd)}
+.nt{font-size:12px;color:var(--mu);text-align:center;line-height:1.5}
+</style></head><body>
+<form class="card lg" id="f">
+<h1><span>🚔</span>LSSD MDT Audit Tracker<small>Login Staff · Sergeant ke atas</small></h1>
+<label>Nomor Badge<input id="u" name="username" autocomplete="username" inputmode="numeric" placeholder="mis. 6000" required autofocus></label>
+<label>Password<div class="pw"><input id="p" name="password" type="password" autocomplete="current-password" required><button type="button" id="sh" title="Tampilkan password" tabindex="-1">👁</button></div></label>
+<div id="er" role="alert"></div>
+<button class="p" id="go">Masuk</button>
+<div class="or">atau</div>
+<button type="button" id="gs">👁 Lanjut sebagai Tamu</button>
+<div class="nt">Tamu hanya dapat melihat data dan mencari nama deputy.<br>Mengisi, mengubah, dan menghapus data hanya untuk staff yang login.</div>
+</form>
+<script>
+const $=id=>document.getElementById(id);
+try{const s=JSON.parse(localStorage.getItem('mdtT')||'null');if(s&&s.exp>Date.now())location.replace('./')}catch(e){}
+if(/[?&]e=1/.test(location.search))$('er').textContent='Sesi berakhir, silakan login ulang.';
+$('sh').onclick=()=>{const t=$('p').type==='password';$('p').type=t?'text':'password';$('sh').textContent=t?'🙈':'👁'};
+$('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;$('go').textContent='Memeriksa…';$('er').textContent='';
+ try{const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',u:$('u').value,p:$('p').value})});
+  let j;try{j=await r.json()}catch(x){throw new Error('Server tidak merespons. Coba lagi.')}
+  if(!r.ok)throw new Error(j.error||'Gagal login');
+  localStorage.setItem('mdtT',JSON.stringify({t:j.tok,id:j.id,rank:j.rank,name:j.name,exp:j.exp}));
+  sessionStorage.removeItem('mdtGuest');localStorage.removeItem('mdtC');location.replace('./')}
+ catch(x){$('er').textContent=x.message;$('go').disabled=false;$('go').textContent='Masuk';$('p').select()}};
+$('gs').onclick=()=>{sessionStorage.setItem('mdtGuest','1');location.replace('./')};
+</script></body></html>

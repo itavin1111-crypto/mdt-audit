@@ -40,3 +40,15 @@ Input satu : "Simpan & Tambah Lagi" (Ctrl+Enter), tanggal/tipe/checker diingat d
 Input banyak: tombol Hari ini / Kemarin, tombol ✓ (centang semua kolom satu baris), Ctrl+D (salin sel dari atas),
              tempel tanggal tanpa tahun dianggap tahun berjalan.
 Pencarian  : kini bisa mencari ID MDT selain nama deputy.
+
+CATATAN VERSI 6 - LOGIN STAFF
+=============================
+- Halaman awal = login.html. Staff (Sergeant ke atas) masuk dengan NOMOR BADGE + password (lihat file akun-login-staff.csv,
+  dibagikan terpisah). Tombol "Lanjut sebagai Tamu" = hanya melihat data & mencari nama deputy (tanpa catatan internal).
+- Penegakan di SERVER: tamu tidak bisa tambah/ubah/hapus/import walau memanggil API langsung. Sesi 3 hari.
+- Salah password 5x -> akun dikunci 10 menit. Staff bisa ganti password sendiri (tombol 🔑). Setiap perubahan tercatat siapa pengubahnya.
+- Menambah/menghapus staff atau lupa password -> jalankan di komputer Anda (butuh Node.js), lalu commit ke GitHub:
+    node tools/generate-accounts.mjs                  (akun baru utk badge yg belum punya; akun lain tidak berubah)
+    node tools/generate-accounts.mjs --reset 6000     (buat ulang password badge 6000)
+  Edit daftar ROSTER di tools/generate-accounts.mjs untuk jabatan yang masih VACANT. Hasil: akun-login-BARU.csv (jangan di-commit).
+- JANGAN upload akun-login*.csv ke GitHub. File netlify/functions/accounts.mjs hanya berisi hash, aman di-commit.
