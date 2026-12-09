@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LSSD MDT Audit Tracker</title><!-- versi: tanpa-password-v4 -->
-<link rel="stylesheet" href="style.css?v=4"></head><body>
+<title>LSSD MDT Audit Tracker</title><!-- versi: tanpa-password-v5 -->
+<link rel="stylesheet" href="style.css?v=5"></head><body>
 <header><h1>🚔 LSSD MDT Audit Tracker<small id="st">Memuat…</small></h1>
-<div class="tools" style="margin:0"><button id="rf" title="Muat ulang">🔄</button><button id="th" title="Tema">🌓</button><button id="im">⬆ Import CSV</button><input type="file" id="fi" accept=".csv,.json" hidden><button id="ex">⬇ CSV</button><button id="bk" title="Cadangan lengkap seluruh data">💾 Backup</button></div></header>
+<div class="tools" style="margin:0"><button id="rf" title="Muat ulang">🔄</button><button id="fx" hidden title="Ada tanggal yang belum memuat tahun">🛠 Perbaiki tanggal (<span id="fxn"></span>)</button><button id="th" title="Tema">🌓</button><button id="im">⬆ Import CSV</button><input type="file" id="fi" accept=".csv,.json" hidden><button id="ex">⬇ CSV</button><button id="bk" title="Cadangan lengkap seluruh data">💾 Backup</button></div></header>
 <div class="wrap">
 <div class="stats" id="stats"></div>
 <div class="row"><div class="card"><b>Kelengkapan per kolom</b><div id="cols"></div></div><div class="card"><b>Beban per Checker</b><div id="chk"></div></div></div>
 <div class="card" style="margin-bottom:14px"><b>👮 Rekap per Deputy</b><span id="dsum"></span>
 <div class="dw"><table><thead><tr><th data-s="name">Deputy</th><th data-s="tot">Total MDT</th><th data-s="ap">✅ Selesai (Approved)</th><th data-s="inc">❌ Belum (Incomplete)</th><th data-s="pe">⏳ Pending</th><th data-s="rate">% Selesai</th></tr></thead><tbody id="dtb"></tbody></table></div></div>
 <div class="tools">
-<input id="q" placeholder="🔍 Cari nama deputy" style="flex:1;min-width:200px">
+<input id="q" placeholder="🔍 Cari nama deputy / ID MDT" style="flex:1;min-width:200px">
 <select id="fs"><option value="">Semua status</option><option>Approved</option><option>Incomplete</option><option>Pending</option></select>
 <select id="fc"><option value="">Semua checker</option></select>
 <select id="ft"><option value="">IC + MDT</option><option>IC</option><option>MDT</option></select>
@@ -24,8 +24,8 @@
 <div class="fab"><button id="addb" title="Input banyak MDT sekaligus (tombol B)">📋 Input Banyak <kbd>B</kbd></button><button class="p" id="add" title="Tambah 1 MDT (tombol N)">＋ Tambah MDT <kbd>N</kbd></button></div>
 <div id="toast" hidden></div>
 <dialog id="bg" class="big"><div style="display:flex;flex-direction:column;gap:10px">
-<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">📋 Input Banyak MDT</h3><span class="hint">Salin baris dari Google Sheets / Excel lalu tempel (<kbd>Ctrl</kbd>+<kbd>V</kbd>) di sel mana saja · <kbd>Enter</kbd> = baris berikutnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> = simpan</span></div>
-<div class="tools ap">Isi semua baris:<input type="date" id="ba_d" title="Tanggal"><select id="ba_t"><option value="">Tipe…</option><option>IC</option><option>MDT</option></select><input id="ba_c" list="cl" placeholder="Checker"><select id="ba_s"><option value="">Status…</option><option>Pending</option><option value="auto">⚡ Auto</option><option>Approved</option><option>Incomplete</option></select><button type="button" id="ba">Terapkan</button></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">📋 Input Banyak MDT</h3><span class="hint">Salin baris dari Google Sheets / Excel lalu tempel (<kbd>Ctrl</kbd>+<kbd>V</kbd>) di sel mana saja · <kbd>Enter</kbd> = baris berikutnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> = simpan · <kbd>Ctrl</kbd>+<kbd>D</kbd> = salin sel dari baris atas · tombol ✓ = centang semua kolom baris itu</span></div>
+<div class="tools ap">Isi semua baris:<input type="date" id="ba_d" title="Tanggal"><button type="button" data-dd="0">Hari ini</button><button type="button" data-dd="1">Kemarin</button><select id="ba_t"><option value="">Tipe…</option><option>IC</option><option>MDT</option></select><input id="ba_c" list="cl" placeholder="Checker"><select id="ba_s"><option value="">Status…</option><option>Pending</option><option value="auto">⚡ Auto</option><option>Approved</option><option>Incomplete</option></select><button type="button" id="ba">Terapkan</button></div>
 <div class="bw"><table><thead id="bth"></thead><tbody id="btb"></tbody></table></div>
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" id="b1">＋ 1 baris</button><button type="button" id="b5">＋ 5 baris</button><button type="button" id="bcl">🧹 Kosongkan</button><span id="bsum" class="hint"></span><span style="flex:1"></span><button type="button" id="bcn">Tutup</button><button type="button" class="p" id="bsv">💾 Simpan</button></div>
 </div></dialog>
@@ -37,6 +37,6 @@
 <div class="ck" id="cks"></div>
 <label>Status<select id="s"><option>Approved</option><option>Incomplete</option><option>Pending</option></select></label><label>&nbsp;<button type="button" id="au">⚡ Auto-status</button></label>
 <label class="w">Notes<textarea id="no" rows="3"></textarea></label>
-<div class="w" style="display:flex;gap:8px;justify-content:flex-end"><button id="cn">Batal</button><button class="p" id="sv">Simpan</button></div>
+<div class="w" style="display:flex;gap:8px;justify-content:flex-end"><button id="cn">Batal</button><button id="sv2" title="Ctrl+Enter">＋ Simpan & Tambah Lagi</button><button class="p" id="sv">Simpan</button></div>
 </div></dialog><datalist id="cl"></datalist><datalist id="nl"></datalist>
-<script src="app.js?v=4" defer></script></body></html>
+<script src="app.js?v=5" defer></script></body></html>

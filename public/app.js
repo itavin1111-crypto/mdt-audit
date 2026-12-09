@@ -11,7 +11,7 @@ $('th').onclick=()=>{const r=document.documentElement,d=matchMedia('(prefers-col
 const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const toast=(m,act)=>{const t=$('toast');(document.querySelector('dialog[open]')||document.body).append(t);t.textContent=m;if(act){const b=document.createElement('button');b.textContent='↩ Urungkan';b.style.cssText='margin-left:12px;padding:3px 10px';b.onclick=()=>{t.hidden=true;act()};t.append(b)}t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,act?7000:3000)};
 const auto=o=>K.every(([k])=>o[k])?'Approved':'Incomplete';
-const fd=d=>/^\d{4}-\d\d-\d\d$/.test(d)?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short'}):d;
+const fd=d=>ISO.test(d)?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):d;
 async function api(b){
   const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
   const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error('Backend tidak berjalan (deploy harus lewat GitHub/CLI, bukan drag-drop). Respon: '+t.replace(/<[^>]*>/g,' ').slice(0,120))}
@@ -26,12 +26,12 @@ async function load(force){
 $('rf').onclick=()=>load(true);
 // --- data turunan (dihitung sekali per perubahan data) ---
 function refreshNow(){rev++;
- const n=rows.length,K0=K.map(()=>0),cc={},dm={},td=dk(today());let ap=0,inc=0,tdc=0;
+ const n=rows.length,K0=K.map(()=>0),cc={},dm={},td=dk(today());let ap=0,inc=0,tdc=0,nb=0;
  for(const r of rows){
   K.forEach(([k],x)=>{if(r[k])K0[x]++});
   const c=r.c||'—',z=cc[c]||(cc[c]=[0,0]);z[0]++;
   if(r.s==='Approved'){ap++;z[1]++}else if(r.s==='Incomplete')inc++;
-  if(r._k===td)tdc++;
+  if(r._k===td)tdc++;if(!ISO.test(r.d))nb++;
   const key=r._n.trim().replace(/\s+/g,' ');if(!key)continue;
   const a=dm[key]||(dm[key]={key,name:key.replace(/(^|\s)\S/g,m=>m.toUpperCase()),tot:0,ap:0,inc:0,pe:0});
   a.tot++;if(r.s==='Approved')a.ap++;else if(r.s==='Incomplete')a.inc++;else a.pe++}
@@ -43,25 +43,30 @@ function refreshNow(){rev++;
  $('chk').innerHTML=Object.entries(cc).sort((a,b)=>b[1][0]-a[1][0]).map(([c,v])=>`<div class="bar"><span style="width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c)}</span><div class="t"><i style="width:${v[0]/mx*100}%"></i></div><span>${v[1]}/${v[0]}</span></div>`).join('');
  agg=Object.values(dm);agg.forEach(a=>a.rate=a.ap/a.tot);
  const s2=agg.map(a=>a.name).join('|');if(s2!==ns){ns=s2;$('nl').innerHTML=agg.map(a=>`<option value="${esc(a.name)}">`).join('')}
- drawRecap();drawRows()}
+ $('fx').hidden=!nb;$('fxn').textContent=nb;drawRecap();drawRows()}
 const qv=()=>$('q').value.trim().toLowerCase().replace(/\s+/g,' ');
-function drawRecap(){const q=qv();let L=agg.filter(a=>!q||a.key.includes(q));const[f,d]=ds;
+function drawRecap(){const q=qv();let L=agg.filter(a=>!q||/^\d+$/.test(q)||a.key.includes(q));const[f,d]=ds;
  L.sort((a,b)=>f==='name'?-d*a.name.localeCompare(b.name):d*((a[f]-b[f])||(b.tot-a.tot)));
  const T=L.reduce((s,a)=>(s[0]+=a.tot,s[1]+=a.ap,s[2]+=a.inc+a.pe,s),[0,0,0]);
  $('dsum').textContent=`${q?'Hasil “'+$('q').value.trim()+'”':'Semua'}: ${L.length} deputy · ${T[0]} MDT · ✅ ${T[1]} selesai · ❌ ${T[2]} belum`;
  $('dtb').innerHTML=L.slice(0,300).map(a=>{const p=Math.round(a.rate*100);return`<tr class="cl" data-n="${esc(a.name)}"><td class="l"><b>${esc(a.name)}</b></td><td>${a.tot}</td><td style="color:var(--ok)"><b>${a.ap}</b></td><td style="color:var(--bad)"><b>${a.inc}</b></td><td>${a.pe}</td><td><span class="mini"><i style="width:${p}%"></i></span> ${p}%</td></tr>`}).join('')||'<tr><td colspan="6" class="empty">Deputy tidak ditemukan</td></tr>'}
 // --- urutan tanggal: terbaru→terlama (desc) atau terlama→terbaru (asc) ---
-function dk(d){d=String(d||'').trim();let m;
+const MON={jan:0,feb:1,mar:2,apr:3,mei:4,may:4,jun:5,jul:6,agu:7,aug:7,sep:8,okt:9,oct:9,nov:10,des:11,dec:11},ISO=/^\d{4}-\d\d-\d\d$/;
+// y = tahun cadangan untuk tanggal tanpa tahun ("7 Des", "07/12"); tanpa y -> null (tidak ditebak)
+function dk(d,y){d=String(d||'').trim();let m;
  if(m=d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return Date.UTC(+m[1],m[2]-1,+m[3]);
- if(m=d.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/)){let a=+m[1],b=+m[2],y=+m[3];if(y<100)y+=2000;if(b>12&&a<=12)[a,b]=[b,a];return Date.UTC(y,b-1,a)}
- const t=Date.parse(d);return isNaN(t)?null:t}
+ if(m=d.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/)){let a=+m[1],b=+m[2],yy=+m[3];if(yy<100)yy+=2000;if(b>12&&a<=12)[a,b]=[b,a];return Date.UTC(yy,b-1,a)}
+ if(m=d.match(/^(\d{1,2})[\s\/.-]+([a-z]{3,})\.?(?:[\s,\/.-]+(\d{2,4}))?$/i)){const mo=MON[m[2].slice(0,3).toLowerCase()];if(mo!=null){let yy=m[3]?+m[3]:y;if(yy==null)return null;if(yy<100)yy+=2000;return Date.UTC(yy,mo,+m[1])}}
+ if(m=d.match(/^(\d{1,2})[\/.-](\d{1,2})$/))return y==null?null:Date.UTC(y,m[2]-1,+m[1]);
+ if(/\d{4}/.test(d)){const t=Date.parse(d);return isNaN(t)?null:t}return null}
+const iso=k=>new Date(k).toISOString().slice(0,10),normD=v=>{v=String(v||'').trim();const k=dk(v);return k==null?v:iso(k)};
 function srt(L){const s=$('so').value==='asc'?1:-1;
  return L.slice().sort((x,y)=>{const a=x._k,b=y._k;return a==null&&b==null?s*(x.id-y.id):a==null?1:b==null?-1:s*((a-b)||(x.id-y.id))})}
 $('so').value=localStorage.getItem('mdtSort')==='asc'?'asc':'desc';
 function filt(){const q=qv(),s=$('fs').value,c=$('fc').value,t=$('ft').value,m=$('fm').value,a=$('df').value?dk($('df').value):null,b=$('dt2').value?dk($('dt2').value):null,key=[rev,s,c,t,q,m,a,b,$('so').value].join('|');
  if(key===fk)return fl;fk=key;
- return fl=srt(rows.filter(r=>(!s||r.s===s)&&(!c||r.c===c)&&(!t||r.t===t)&&(!q||r._n.includes(q))&&(!m||!r[m])&&(a==null||(r._k!=null&&r._k>=a))&&(b==null||(r._k!=null&&r._k<=b))))}
-const rowH=r=>`<tr data-id="${r.id}"${r.ts?` title="Diubah: ${esc(new Date(r.ts).toLocaleString('id-ID'))}"`:''}><td><input type="checkbox" data-sel ${sel.has(r.id)?'checked':''}></td><td>${esc(fd(r.d))}</td><td>${esc(r.i)}</td><td><span class="ty ${r.t==='MDT'?'MDT':''}">${esc(r.t)}</span></td><td class="l"><b>${esc(r.n)}</b></td>${K.map(([k])=>`<td><input type="checkbox" data-k="${k}" ${r[k]?'checked':''}></td>`).join('')}<td><span class="pill ${esc(r.s)}">${esc(r.s)}</span></td><td>${esc(r.c)}</td><td class="note">${esc(r.no)}</td><td style="white-space:nowrap"><button class="g" data-a="e">✏️</button> <button class="g" data-a="x">🗑</button></td></tr>`;
+ return fl=srt(rows.filter(r=>(!s||r.s===s)&&(!c||r.c===c)&&(!t||r.t===t)&&(!q||r._n.includes(q)||String(r.i??'').toLowerCase().includes(q))&&(!m||!r[m])&&(a==null||(r._k!=null&&r._k>=a))&&(b==null||(r._k!=null&&r._k<=b))))}
+const rowH=r=>`<tr data-id="${r.id}"${r.ts?` title="Diubah: ${esc(new Date(r.ts).toLocaleString('id-ID'))}"`:''}><td><input type="checkbox" data-sel ${sel.has(r.id)?'checked':''}></td><td${r._k==null?' title="Tanggal belum memuat tahun — klik 🛠 Perbaiki tanggal"':''}>${esc(fd(r.d))}${r._k==null&&r.d?' ⚠️':''}</td><td>${esc(r.i)}</td><td><span class="ty ${r.t==='MDT'?'MDT':''}">${esc(r.t)}</span></td><td class="l"><b>${esc(r.n)}</b></td>${K.map(([k])=>`<td><input type="checkbox" data-k="${k}" ${r[k]?'checked':''}></td>`).join('')}<td><span class="pill ${esc(r.s)}">${esc(r.s)}</span></td><td>${esc(r.c)}</td><td class="note">${esc(r.no)}</td><td style="white-space:nowrap"><button class="g" data-a="e">✏️</button> <button class="g" data-a="x">🗑</button></td></tr>`;
 function drawRows(app){const f=filt(),to=Math.min(lim,f.length),h=f.slice(app?shown:0,to).map(rowH).join('');$('sa').textContent=$('so').value==='asc'?'▲':'▼';
  if(app)$('tb').insertAdjacentHTML('beforeend',h);else $('tb').innerHTML=h;shown=to;
  $('em').hidden=f.length>0;$('mr').hidden=f.length<=lim;$('mb').textContent=`Tampilkan lebih banyak (${Math.max(0,f.length-lim)} lagi)`;bulk()}
@@ -83,30 +88,42 @@ $('bx').onclick=()=>{sel.clear();drawRows()};
 $('bdl').onclick=()=>del([...sel].map(id=>byId.get(id)));
 $('bap').onclick=()=>{const set={};if($('bs').value)set.s=$('bs').value;if($('bc').value.trim())set.c=$('bc').value.trim();if(!Object.keys(set).length){toast('Pilih status atau isi checker dulu');return}
  const ids=[...sel];ids.forEach(id=>Object.assign(byId.get(id),set));sel.clear();$('bs').value=$('bc').value='';refresh();enqueue(()=>api({action:'patch',ids,set}));toast(`✅ ${ids.length} MDT diperbarui`)};
+$('fx').onclick=()=>{const y=+prompt('Tahun untuk tanggal yang belum memuat tahun (mis. "7 Des"):',new Date().getFullYear());if(!y)return;
+ const g={};let bad=0;rows.forEach(r=>{if(ISO.test(r.d))return;const k=dk(r.d,y);if(k==null){bad++;return}(g[iso(k)]||(g[iso(k)]=[])).push(r)});
+ const n=Object.values(g).reduce((s,a)=>s+a.length,0);if(!n){alert('Tidak ada tanggal yang bisa dibaca.');return}
+ if(!confirm(n+' baris akan diubah ke tanggal lengkap (dengan tahun '+y+')'+(bad?'; '+bad+' baris tidak terbaca & dilewati':'')+'. Lanjut?'))return;
+ Object.entries(g).forEach(([d,L])=>{L.forEach(r=>{r.d=d;stamp(r)});enqueue(()=>api({action:'patch',ids:L.map(r=>r.id),set:{d}}))});refresh();toast('✅ '+n+' tanggal diperbaiki')};
 $('rs').onclick=()=>{['q','fs','fc','ft','df','dt2','fm'].forEach(i=>$(i).value='');lim=PAGE;drawRecap();drawRows()};
 $('dtb').onclick=e=>{const tr=e.target.closest('tr[data-n]');if(!tr)return;$('q').value=tr.dataset.n;lim=PAGE;drawRecap();drawRows();$('tb').scrollIntoView({behavior:'smooth'})};
 document.querySelector('.dw thead').onclick=e=>{const f=e.target.dataset.s;if(!f)return;ds=[f,ds[0]===f?-ds[1]:(f==='name'?1:-1)];drawRecap()};
 let tm;$('q').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{lim=PAGE;drawRecap();drawRows()},150)};
 ['fs','fc','ft','so','df','dt2','fm'].forEach(i=>$(i).oninput=()=>{lim=PAGE;localStorage.setItem('mdtSort',$('so').value);drawRows()});
 $('sd').onclick=()=>{$('so').value=$('so').value==='asc'?'desc':'asc';$('so').oninput()};
-function openD(r){editRow=r||null;$('dt').textContent=r?'Edit MDT':'Tambah MDT';$('d').value=/^\d{4}-/.test(r?.d||'')?r.d:(r?'':today());$('i').value=r?.i||'';$('t').value=r?.t||'IC';$('c').value=r?.c||'';$('n').value=r?.n||'';$('s').value=r?.s||'Pending';$('no').value=r?.no||'';K.forEach(([k])=>$('k_'+k).checked=!!r?.[k]);$('dg').showModal();if(!r)setTimeout(()=>$('i').focus())}
+const LS=()=>{try{return JSON.parse(localStorage.getItem('mdtLast')||'{}')}catch(e){return{}}};
+function openD(r){editRow=r||null;const L=r?{}:LS();$('sv2').hidden=!!r;$('i').classList.remove('dup');$('dt').textContent=r?'Edit MDT':'Tambah MDT';$('d').value=/^\d{4}-/.test(r?.d||'')?r.d:(r?'':(L.on===today()&&L.d)||today());$('i').value=r?.i||'';$('t').value=r?.t||L.t||'IC';$('c').value=r?.c||L.c||'';$('n').value=r?.n||'';$('s').value=r?.s||'Pending';$('no').value=r?.no||'';K.forEach(([k])=>$('k_'+k).checked=!!r?.[k]);$('dg').showModal();if(!r)setTimeout(()=>$('i').focus())}
 $('add').onclick=()=>openD(null);$('cn').onclick=()=>$('dg').close();
 $('au').onclick=()=>{const o={};K.forEach(([k])=>o[k]=$('k_'+k).checked);$('s').value=auto(o)};
-$('sv').onclick=()=>{if(!$('n').value.trim()||!$('i').value.trim()){alert('Nama deputy dan ID MDT wajib diisi');return}
- const o={d:$('d').value||(editRow?.d||''),i:$('i').value.trim(),t:$('t').value,c:$('c').value.trim(),n:$('n').value.trim(),s:$('s').value,no:$('no').value.trim()};K.forEach(([k])=>o[k]=$('k_'+k).checked);
- if(rows.some(r=>r!==editRow&&String(r.i??'').trim()===o.i)&&!confirm('ID MDT '+o.i+' sudah ada di database. Tetap simpan?'))return;$('dg').close();
- if(editRow){const r=editRow;Object.assign(r,o);stamp(r);refresh();enqueue(()=>api({action:'save',data:{...o,id:r.id}}))}
- else enqueue(async()=>{const j=await api({action:'save',data:o}),r={...o,id:j.id,ts:j.ts};rows.push(r);byId.set(r.id,r);stamp(r);refresh();toast('✅ MDT tersimpan')})};
+function saveD(again){if(!$('n').value.trim()||!$('i').value.trim()){alert('Nama deputy dan ID MDT wajib diisi');return}
+ const ed=editRow,o={d:$('d').value||(ed?.d||''),i:$('i').value.trim(),t:$('t').value,c:$('c').value.trim(),n:$('n').value.trim(),s:$('s').value,no:$('no').value.trim()};K.forEach(([k])=>o[k]=$('k_'+k).checked);
+ if(rows.some(r=>r!==ed&&String(r.i??'').trim()===o.i)&&!confirm('ID MDT '+o.i+' sudah ada di database. Tetap simpan?'))return;
+ try{localStorage.setItem('mdtLast',JSON.stringify({t:o.t,c:o.c,d:o.d,on:today()}))}catch(e){}
+ if(again&&!ed){['i','n','no'].forEach(x=>$(x).value='');$('s').value='Pending';K.forEach(([k])=>$('k_'+k).checked=false);$('i').classList.remove('dup');$('i').focus()}else $('dg').close();
+ if(ed){Object.assign(ed,o);stamp(ed);refresh();enqueue(()=>api({action:'save',data:{...o,id:ed.id}}))}
+ else enqueue(async()=>{const j=await api({action:'save',data:o}),r={...o,id:j.id,ts:j.ts};rows.push(r);byId.set(r.id,r);stamp(r);refresh();toast('✅ MDT tersimpan')})}
+$('sv').onclick=()=>saveD(false);$('sv2').onclick=()=>saveD(true);
+$('cks').onchange=()=>{const o={};K.forEach(([k])=>o[k]=$('k_'+k).checked);if(K.some(([k])=>o[k]))$('s').value=auto(o)};
+$('i').oninput=()=>{const v=$('i').value.trim(),d=!!v&&rows.some(r=>r!==editRow&&String(r.i??'').trim()===v);$('i').classList.toggle('dup',d);$('i').title=d?'ID MDT ini sudah ada di database':''};
+$('dg').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();saveD(!editRow)}});
 // --- input banyak sekaligus (grid ala spreadsheet) ---
 const FC=['d','i','t','n',...K.map(x=>x[0]),'s','c','no'];let bdef={d:today(),t:'IC',c:''};
-$('bth').innerHTML=`<tr><th style="width:30px">#</th><th style="width:130px">Tanggal</th><th style="width:88px">ID MDT</th><th style="width:72px">IC/MDT</th><th style="width:170px">Deputy</th>${K.map(([k,l])=>`<th data-ck="${k}" style="width:56px" title="Klik untuk centang / hapus centang semua baris">${l}</th>`).join('')}<th style="width:110px">Status</th><th style="width:125px">Checker</th><th style="width:150px">Notes</th><th style="width:38px"></th></tr>`;
+$('bth').innerHTML=`<tr><th style="width:30px">#</th><th style="width:130px">Tanggal</th><th style="width:88px">ID MDT</th><th style="width:72px">IC/MDT</th><th style="width:170px">Deputy</th>${K.map(([k,l])=>`<th data-ck="${k}" style="width:56px" title="Klik untuk centang / hapus centang semua baris">${l}</th>`).join('')}<th style="width:110px">Status</th><th style="width:125px">Checker</th><th style="width:150px">Notes</th><th style="width:72px"></th></tr>`;
 const bf=(tr,f)=>tr.querySelector(`[data-f="${f}"]`);
 function addRow(){const p=$('btb').lastElementChild,tr=document.createElement('tr');
- tr.innerHTML=`<td class="nr"></td><td><input type="date" data-f="d"></td><td><input data-f="i" inputmode="numeric" placeholder="ID"></td><td><select data-f="t"><option>IC</option><option>MDT</option></select></td><td><input data-f="n" list="nl" placeholder="Nama deputy"></td>${K.map(([k])=>`<td><input type="checkbox" data-f="${k}"></td>`).join('')}<td><select data-f="s"><option>Pending</option><option value="auto">⚡ Auto</option><option>Approved</option><option>Incomplete</option></select></td><td><input data-f="c" list="cl" placeholder="Checker"></td><td><input data-f="no" placeholder="Catatan"></td><td><button type="button" class="g" data-x title="Hapus baris">✕</button></td>`;
+ tr.innerHTML=`<td class="nr"></td><td><input type="date" data-f="d"></td><td><input data-f="i" inputmode="numeric" placeholder="ID"></td><td><select data-f="t"><option>IC</option><option>MDT</option></select></td><td><input data-f="n" list="nl" placeholder="Nama deputy"></td>${K.map(([k])=>`<td><input type="checkbox" data-f="${k}"></td>`).join('')}<td><select data-f="s"><option>Pending</option><option value="auto">⚡ Auto</option><option>Approved</option><option>Incomplete</option></select></td><td><input data-f="c" list="cl" placeholder="Checker"></td><td><input data-f="no" placeholder="Catatan"></td><td style="white-space:nowrap"><button type="button" class="g" data-all title="Centang semua kolom">✓</button> <button type="button" class="g" data-x title="Hapus baris">✕</button></td>`;
  ['d','t','c'].forEach(f=>bf(tr,f).value=p?bf(p,f).value:bdef[f]);$('btb').append(tr);return tr}
 function setF(tr,f,v){const el=bf(tr,f);if(!el)return;v=String(v??'').trim();
  if(el.type==='checkbox')el.checked=/^(true|1|ya|y|yes|v|ok|✓|✔|x)$/i.test(v);
- else if(f==='d'){const k=dk(v);if(k!=null)el.value=new Date(k).toISOString().slice(0,10)}
+ else if(f==='d'){const k=dk(v,new Date().getFullYear());if(k!=null)el.value=iso(k)}
  else if(f==='t'){if(v)el.value=v.toUpperCase().startsWith('MDT')?'MDT':'IC'}
  else if(f==='s'){const m=['Approved','Incomplete','Pending'].find(x=>x.toLowerCase()===v.toLowerCase());if(m)el.value=m}
  else el.value=v}
@@ -122,12 +139,14 @@ $('b1').onclick=()=>{bf(addRow(),'i').focus();chk()};$('b5').onclick=()=>{const 
 $('bcl').onclick=()=>{if([...$('btb').rows].some(tr=>bf(tr,'i').value.trim()||bf(tr,'n').value.trim())&&!confirm('Hapus semua isian di daftar ini?'))return;clearB()};
 $('ba').onclick=()=>{const v={d:$('ba_d').value,t:$('ba_t').value,c:$('ba_c').value.trim(),s:$('ba_s').value};[...$('btb').rows].forEach(tr=>Object.entries(v).forEach(([f,x])=>{if(x)bf(tr,f).value=x}));['d','t','c'].forEach(f=>{if(v[f])bdef[f]=v[f]});toast('Diterapkan ke semua baris')};
 $('bth').onclick=e=>{const k=e.target.closest('[data-ck]')?.dataset.ck;if(!k)return;const B=[...$('btb').querySelectorAll(`[data-f="${k}"]`)],on=!B.every(b=>b.checked);B.forEach(b=>b.checked=on)};
-$('btb').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const tr=b.closest('tr');if($('btb').rows.length>1)tr.remove();else{tr.remove();addRow()}chk()};
+$('btb').onclick=e=>{const a=e.target.closest('[data-all]');if(a){const tr=a.closest('tr');K.forEach(([k])=>bf(tr,k).checked=true);const s=bf(tr,'s');if(s.value==='Pending')s.value='auto';return}const b=e.target.closest('[data-x]');if(!b)return;const tr=b.closest('tr');if($('btb').rows.length>1)tr.remove();else{tr.remove();addRow()}chk()};
 $('btb').oninput=e=>{e.target.classList.remove('err');if(/^[in]$/.test(e.target.dataset.f))chk()};
 $('btb').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.ctrlKey||e.metaKey||e.shiftKey)return;const el=e.target.closest('[data-f]');if(!el)return;e.preventDefault();const n=el.closest('tr').nextElementSibling||addRow();bf(n,el.dataset.f).focus();chk()});
 $('btb').addEventListener('paste',e=>{const el=e.target.closest('[data-f]');if(!el)return;const t=(e.clipboardData||window.clipboardData).getData('text').replace(/\r/g,'').replace(/\n+$/,'');
  if(!/[\t\n]/.test(t))return;e.preventDefault();const c0=FC.indexOf(el.dataset.f);let tr=el.closest('tr'),c=0;
  t.split('\n').forEach(line=>{if(!tr)tr=addRow();line.split('\t').forEach((v,j)=>FC[c0+j]&&setF(tr,FC[c0+j],v));tr=tr.nextElementSibling;c++});chk();toast(`📋 ${c} baris ditempel`)});
+$('btb').addEventListener('keydown',e=>{if(!((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'))return;const el=e.target.closest('[data-f]'),p=el&&el.closest('tr').previousElementSibling;if(!p)return;e.preventDefault();const s=bf(p,el.dataset.f);if(el.type==='checkbox')el.checked=s.checked;else el.value=s.value;chk()});
+document.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>{const d=new Date();d.setDate(d.getDate()-b.dataset.dd);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('ba_d').value=d.toISOString().slice(0,10);$('ba').click()});
 $('bg').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('bsv').click()}});
 $('bsv').onclick=()=>{if($('bsv').disabled)return;const L=[],bad=[];let dup=0;
  [...$('btb').rows].forEach((tr,x)=>{const o={};tr.querySelectorAll('[data-f]').forEach(el=>o[el.dataset.f]=el.type==='checkbox'?el.checked:el.value.trim());
@@ -141,10 +160,10 @@ $('bsv').onclick=()=>{if($('bsv').disabled)return;const L=[],bad=[];let dup=0;
 // --- pintasan keyboard: N = tambah 1, B = input banyak (dari halaman mana saja) ---
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='n'){e.preventDefault();openD(null)}else if(k==='b'){e.preventDefault();openB()}else if(k==='/'){e.preventDefault();$('q').focus()}});
 function parseCSV(t){const R=[];let r=[],c='',q=false;for(let k=0;k<t.length;k++){const ch=t[k];if(q){if(ch=='"'){if(t[k+1]=='"'){c+='"';k++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==','){r.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[k+1]=='\n')k++;r.push(c);R.push(r);r=[];c=''}else c+=ch}if(c||r.length){r.push(c);R.push(r)}return R}
-const jparse=t=>{try{const a=JSON.parse(t);return Array.isArray(a)?a.filter(x=>x&&x.i&&x.n):[]}catch(e){return[]}};
+const jparse=t=>{try{const a=JSON.parse(t);return Array.isArray(a)?a.filter(x=>x&&x.i&&x.n).map(x=>({...x,d:normD(x.d)})):[]}catch(e){return[]}};
 $('im').onclick=()=>$('fi').click();
 $('fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;const tx=await f.text(),js=/\.json$/i.test(f.name),R=js?[]:parseCSV(tx);const B=v=>/^true$/i.test((v||'').trim());
- const L=js?jparse(tx):R.filter(x=>/^\d{3,}$/.test((x[1]||'').trim())&&(x[3]||'').trim()).map(x=>({d:(x[0]||'').trim(),i:x[1].trim(),t:(x[2]||'').trim().toUpperCase().startsWith('MDT')?'MDT':'IC',n:x[3].trim(),e:B(x[4]),f:B(x[5]),g:B(x[6]),h:B(x[7]),cr:B(x[8]),j:B(x[9]),s:(x[10]||'').trim()||'Pending',c:(x[11]||'').trim(),no:(x[12]||'').trim()}));
+ const L=js?jparse(tx):R.filter(x=>/^\d{3,}$/.test((x[1]||'').trim())&&(x[3]||'').trim()).map(x=>({d:normD(x[0]),i:x[1].trim(),t:(x[2]||'').trim().toUpperCase().startsWith('MDT')?'MDT':'IC',n:x[3].trim(),e:B(x[4]),f:B(x[5]),g:B(x[6]),h:B(x[7]),cr:B(x[8]),j:B(x[9]),s:(x[10]||'').trim()||'Pending',c:(x[11]||'').trim(),no:(x[12]||'').trim()}));
  e.target.value='';if(!L.length){alert('Tidak ada baris valid. Gunakan CSV hasil download tab ACTIVE_NEW FORMAT atau file Backup (.json).');return}
  if(!confirm('Impor '+L.length+' baris ke database?'))return;
  enqueue(async()=>{for(let k=0;k<L.length;k+=200)await api({action:'import',rows:L.slice(k,k+200)});await load(true)})};

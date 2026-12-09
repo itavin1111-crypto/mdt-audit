@@ -29,3 +29,14 @@ Performa   : data ditampilkan seketika dari cache lokal; polling 30 dtk hanya ~2
              scroll tak terbatas (append, bukan render ulang); hasil filter/sort di-memo.
 Keamanan data: tulis ke database memakai ETag + retry, jadi 2 orang menyimpan bersamaan tidak saling menimpa.
 Restore backup: memakai tombol "Import CSV" lalu pilih file .json (baris ditambahkan sebagai data baru).
+
+CATATAN VERSI 5
+===============
+Tanggal    : selalu tampil lengkap dengan tahun (mis. 07 Des 2026). Tanggal teks tanpa tahun ("7 Dec", "08/12")
+             diberi tanda ⚠️ dan bisa diperbaiki sekali klik lewat tombol "🛠 Perbaiki tanggal" di kanan atas.
+             Import CSV/JSON otomatis mengubah tanggal yang terbaca ke format lengkap.
+Input satu : "Simpan & Tambah Lagi" (Ctrl+Enter), tanggal/tipe/checker diingat dari input terakhir (tanggal hanya
+             untuk hari yang sama), status otomatis saat kolom dicentang, ID duplikat langsung ditandai.
+Input banyak: tombol Hari ini / Kemarin, tombol ✓ (centang semua kolom satu baris), Ctrl+D (salin sel dari atas),
+             tempel tanggal tanpa tahun dianggap tahun berjalan.
+Pencarian  : kini bisa mencari ID MDT selain nama deputy.
