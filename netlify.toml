@@ -4,3 +4,21 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+# Header keamanan dasar
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "same-origin"
+
+# File statis: simpan di browser, tapi selalu dicek ulang ke server (ETag) -> cepat & tetap fresh setelah deploy
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
